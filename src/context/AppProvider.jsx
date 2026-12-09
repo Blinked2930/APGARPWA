@@ -48,6 +48,11 @@ export const AppProvider = ({ children }) => {
     return saved !== null ? JSON.parse(saved) : true;
   });
 
+  const [vibrateEnabled, setVibrateEnabled] = useState(() => {
+    const saved = localStorage.getItem('vibrateEnabled');
+    return saved !== null ? JSON.parse(saved) : true;
+  });
+
   const [showMilestones, setShowMilestones] = useState(() => {
     const saved = localStorage.getItem('showMilestones');
     return saved !== null ? JSON.parse(saved) : true;
@@ -65,6 +70,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => { localStorage.setItem('audioMode', audioMode); }, [audioMode]);
   useEffect(() => { localStorage.setItem('visualFlash', JSON.stringify(visualFlash)); }, [visualFlash]);
+  useEffect(() => { localStorage.setItem('vibrateEnabled', JSON.stringify(vibrateEnabled)); }, [vibrateEnabled]);
   useEffect(() => { localStorage.setItem('showMilestones', JSON.stringify(showMilestones)); }, [showMilestones]);
   useEffect(() => { localStorage.setItem('robotDingEnabled', JSON.stringify(robotDingEnabled)); }, [robotDingEnabled]);
 
@@ -105,8 +111,21 @@ export const AppProvider = ({ children }) => {
   };
 
   const toggleVisualFlash = () => setVisualFlash(prev => !prev);
+  const toggleVibrate = () => setVibrateEnabled(prev => !prev);
   const toggleShowMilestones = () => setShowMilestones(prev => !prev);
   const toggleRobotDing = () => setRobotDingEnabled(prev => !prev);
+
+  const vibrateAlert = useCallback((pattern = [180, 80, 180]) => {
+    if (!vibrateEnabled) return false;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        return navigator.vibrate(pattern);
+      }
+    } catch (e) {
+      console.error('Vibration failed', e);
+    }
+    return false;
+  }, [vibrateEnabled]);
 
   const setMilestoneTime = (key, timestamp) => {
     setMilestones(prev => ({
@@ -146,7 +165,6 @@ export const AppProvider = ({ children }) => {
       localStorage.setItem('localBirthHistory', JSON.stringify(existingHistory));
     }
 
-    // Decoupled from milestones so resetting/canceling the timer does not wipe ROM/Crown/etc.
     setDeliveryStartTime(null);
     setRecordedTimeZone(null);
     setBodyOutTimes([]);
@@ -186,11 +204,11 @@ export const AppProvider = ({ children }) => {
   return (
     <AppContext.Provider value={{
       APGAR_CONFIG, recordedTimeZone, deliveryStartTime, bodyOutTimes, apgar1MinParams,
-      apgar5MinParams, audioMode, milestones, visualFlash, showMilestones, robotDingEnabled,
-      startDelivery, stopDelivery, markBodyOut, saveApgarScore, toggleAudioMode,
-      toggleVisualFlash, toggleShowMilestones, toggleRobotDing, setMilestoneTime,
-      toggleMilestone, playChime: playChimeWrapper, speakTime, manualModal,
-      openApgarModal, closeManualModal
+      apgar5MinParams, audioMode, milestones, visualFlash, vibrateEnabled, showMilestones,
+      robotDingEnabled, startDelivery, stopDelivery, markBodyOut, saveApgarScore,
+      toggleAudioMode, toggleVisualFlash, toggleVibrate, vibrateAlert,
+      toggleShowMilestones, toggleRobotDing, setMilestoneTime, toggleMilestone,
+      playChime: playChimeWrapper, speakTime, manualModal, openApgarModal, closeManualModal
     }}>
       {children}
     </AppContext.Provider>

@@ -4,10 +4,20 @@ import { useAppContext } from '../context/AppProvider';
 import { Play, RotateCcw, AlertTriangle } from 'lucide-react';
 
 export const Stopwatch = () => {
-  const { deliveryStartTime, bodyOutTimes, apgar5MinParams, visualFlash, playChime, speakTime, startDelivery, stopDelivery } = useAppContext();
+  const {
+    deliveryStartTime,
+    bodyOutTimes,
+    apgar5MinParams,
+    visualFlash,
+    vibrateAlert,
+    playChime,
+    speakTime,
+    startDelivery,
+    stopDelivery
+  } = useAppContext();
   const [elapsed, setElapsed] = useState(0);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [isFlashing, setIsFlashing] = useState(false); 
+  const [isFlashing, setIsFlashing] = useState(false);
 
   const announcedBlocks = useRef(new Set());
 
@@ -21,36 +31,38 @@ export const Stopwatch = () => {
 
     const interval = setInterval(() => {
       const now = apgar5MinParams ? apgar5MinParams.timeCompleted : Date.now();
-      
+
       const visualStartTime = bodyOutTimes.length > 0 ? bodyOutTimes[0] : deliveryStartTime;
       setElapsed(now - visualStartTime);
 
       if (bodyOutTimes.length > 0 || apgar5MinParams) return;
 
       const diff = now - deliveryStartTime;
-      const currentBlock = Math.floor(diff / 30000); 
+      const currentBlock = Math.floor(diff / 30000);
       const remainder = diff % 30000;
 
       if (currentBlock > 0 && remainder < 1000 && !announcedBlocks.current.has(currentBlock)) {
-          announcedBlocks.current.add(currentBlock);
-          
-          if (visualFlash) {
-              setIsFlashing(true);
-              setTimeout(() => setIsFlashing(false), 1000); 
-          }
-          
-          const liveMode = localStorage.getItem('audioMode') || 'VOICE';
-          
-          if (liveMode === 'VOICE') {
-              speakTime(currentBlock * 30); 
-          } else if (liveMode === 'CHIME') {
-              playChime();
-          }
+        announcedBlocks.current.add(currentBlock);
+
+        if (visualFlash) {
+          setIsFlashing(true);
+          setTimeout(() => setIsFlashing(false), 1000);
+        }
+
+        vibrateAlert();
+
+        const liveMode = localStorage.getItem('audioMode') || 'VOICE';
+
+        if (liveMode === 'VOICE') {
+          speakTime(currentBlock * 30);
+        } else if (liveMode === 'CHIME') {
+          playChime();
+        }
       }
-    }, 250); 
+    }, 250);
 
     return () => clearInterval(interval);
-  }, [deliveryStartTime, apgar5MinParams, bodyOutTimes, playChime, speakTime, visualFlash]);
+  }, [deliveryStartTime, apgar5MinParams, bodyOutTimes, playChime, speakTime, visualFlash, vibrateAlert]);
 
   const formatTime = (ms) => {
     const totalSeconds = Math.floor(ms / 1000);
@@ -60,12 +72,12 @@ export const Stopwatch = () => {
   };
 
   const timerLabel = !deliveryStartTime ? "TOTAL DELIVERY TIME" :
-                     bodyOutTimes.length === 0 ? "TIME SINCE HEAD OUT" : 
+                     bodyOutTimes.length === 0 ? "TIME SINCE HEAD OUT" :
                      "TIME SINCE BODY OUT";
 
   return (
     <>
-      <div 
+      <div
         className={`fixed inset-0 z-[999] pointer-events-none transition-opacity duration-1000 ease-out bg-indigo-500/30 dark:bg-indigo-500/40 ${isFlashing ? 'opacity-100' : 'opacity-0'}`}
       ></div>
 
