@@ -3,22 +3,29 @@ import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
 import { Clock, Eraser, CalendarClock, Check, X } from 'lucide-react';
 
-function toDateTimeLocalValue(ts) {
+function splitTimestampParts(ts) {
   const d = new Date(ts || Date.now());
   const pad = (n) => String(n).padStart(2, '0');
-  const year = d.getFullYear();
-  const month = pad(d.getMonth() + 1);
-  const day = pad(d.getDate());
-  const hours = pad(d.getHours());
-  const minutes = pad(d.getMinutes());
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
+  return {
+    dateStr: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    timeStr: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
+function combineTimestampParts(dateStr, timeStr) {
+  if (!dateStr || !timeStr) return NaN;
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  const d = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  return d.getTime();
 }
 
 export const MilestoneStrip = ({ keys }) => {
-  const { milestones, setMilestoneTime } = useAppContext();
-  const [pillModal, setPillModal] = useState({ isOpen: false, btn: null });
+  const { milestones, setMilestoneTime, bodyOutTimes } = useAppContext();
+  const [pillModal, setPillModal] = useState({ isOpen: false, btn: null, isNewAfterBodyOut: false });
   const [pickingManualTime, setPickingManualTime] = useState(false);
-  const [manualInput, setManualInput] = useState('');
+  const [dateInput, setDateInput] = useState('');
+  const [timeInput, setTimeInput] = useState('');
 
   const allButtons = [
     { id: 'rom', label: 'ROM', icon: '💧' },
@@ -34,21 +41,42 @@ export const MilestoneStrip = ({ keys }) => {
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
+  const seedPickerFromTs = (ts) => {
+    const { dateStr, timeStr } = splitTimestampParts(ts);
+    setDateInput(dateStr);
+    setTimeInput(timeStr);
+  };
+
   const closeModal = () => {
-    setPillModal({ isOpen: false, btn: null });
+    setPillModal({ isOpen: false, btn: null, isNewAfterBodyOut: false });
     setPickingManualTime(false);
-    setManualInput('');
+    setDateInput('');
+    setTimeInput('');
   };
 
   const handlePillClick = (btn) => {
     const existingTs = milestones[btn.id];
+    const hasBodyOut = bodyOutTimes && bodyOutTimes.length > 0;
+    const isPreBirthMilestone = btn.id === 'rom' || btn.id === 'crown';
+
     if (existingTs) {
-      setManualInput(toDateTimeLocalValue(existingTs));
+      seedPickerFromTs(existingTs);
       setPickingManualTime(false);
-      setPillModal({ isOpen: true, btn });
+      setPillModal({ isOpen: true, btn, isNewAfterBodyOut: false });
+    } else if (hasBodyOut && isPreBirthMilestone) {
+      // Body Out is already recorded, so ROM/Crown must have occurred earlier — prompt immediately
+      seedPickerFromTs(bodyOutTimes[0]);
+      setPickingManualTime(true);
+      setPillModal({ isOpen: true, btn, isNewAfterBodyOut: true });
     } else {
       setMilestoneTime(btn.id, Date.now());
     }
+  };
+
+  const adjustMinutes = (deltaMins) => {
+    const currentMs = combineTimestampParts(dateInput, timeInput);
+    const base = Number.isNaN(currentMs) ? Date.now() : currentMs;
+    seedPickerFromTs(base + deltaMins * 60 * 1000);
   };
 
   const handleSetBlank = () => {
@@ -67,8 +95,8 @@ export const MilestoneStrip = ({ keys }) => {
 
   const handleSaveManualTime = (e) => {
     e.preventDefault();
-    if (!pillModal.btn || !manualInput) return;
-    const parsed = new Date(manualInput).getTime();
+    if (!pillModal.btn) return;
+    const parsed = combineTimestampParts(dateInput, timeInput);
     if (!Number.isNaN(parsed)) {
       setMilestoneTime(pillModal.btn.id, parsed);
       closeModal();
@@ -105,11 +133,11 @@ export const MilestoneStrip = ({ keys }) => {
       {pillModal.isOpen && typeof document !== 'undefined' && createPortal(
         <div
           onClick={closeModal}
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm"
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100"
+            className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto overflow-hidden"
           >
             <div className="flex flex-col items-center text-center gap-3">
               <div className="bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 p-3.5 rounded-full text-indigo-600 dark:text-indigo-400">
@@ -117,16 +145,30 @@ export const MilestoneStrip = ({ keys }) => {
               </div>
 
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                {pillModal.btn?.label}
+                {pillModal.isNewAfterBodyOut
+                  ? `When did ${pillModal.btn?.label} happen?`
+                  : pillModal.btn?.label}
               </h3>
 
-              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                Recorded at{' '}
-                <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {pillModal.btn && milestones[pillModal.btn.id]
-                    ? formatTime(milestones[pillModal.btn.id])
-                    : '—'}
-                </span>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                {pillModal.isNewAfterBodyOut ? (
+                  <>
+                    Body Out was already recorded at{' '}
+                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                      {formatTime(bodyOutTimes[0])}
+                    </span>
+                    . Set the earlier time for {pillModal.btn?.label}:
+                  </>
+                ) : (
+                  <>
+                    Recorded at{' '}
+                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                      {pillModal.btn && milestones[pillModal.btn.id]
+                        ? formatTime(milestones[pillModal.btn.id])
+                        : '—'}
+                    </span>
+                  </>
+                )}
               </p>
 
               {!pickingManualTime ? (
@@ -168,22 +210,65 @@ export const MilestoneStrip = ({ keys }) => {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSaveManualTime} className="w-full mt-2 space-y-3 text-left">
-                  <div>
-                    <label
-                      htmlFor="milestone-manual-time"
-                      className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+                <form onSubmit={handleSaveManualTime} className="w-full mt-1 space-y-3 text-left">
+                  <div className="grid grid-cols-2 gap-2 w-full">
+                    <div className="min-w-0">
+                      <label
+                        htmlFor="milestone-manual-date"
+                        className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
+                      >
+                        Date
+                      </label>
+                      <input
+                        id="milestone-manual-date"
+                        type="date"
+                        value={dateInput}
+                        onChange={(e) => setDateInput(e.target.value)}
+                        required
+                        className="w-full min-w-0 max-w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div className="min-w-0">
+                      <label
+                        htmlFor="milestone-manual-time"
+                        className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
+                      >
+                        Time
+                      </label>
+                      <input
+                        id="milestone-manual-time"
+                        type="time"
+                        value={timeInput}
+                        onChange={(e) => setTimeInput(e.target.value)}
+                        required
+                        className="w-full min-w-0 max-w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => adjustMinutes(-60)}
+                      className="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
                     >
-                      Custom Date & Time
-                    </label>
-                    <input
-                      id="milestone-manual-time"
-                      type="datetime-local"
-                      value={manualInput}
-                      onChange={(e) => setManualInput(e.target.value)}
-                      required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
+                      -1 hr
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => adjustMinutes(-15)}
+                      className="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
+                    >
+                      -15 min
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => adjustMinutes(-5)}
+                      className="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
+                    >
+                      -5 min
+                    </button>
                   </div>
 
                   <button
@@ -191,16 +276,26 @@ export const MilestoneStrip = ({ keys }) => {
                     className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm shadow-emerald-500/20 transition-all active:scale-95 touch-manipulation"
                   >
                     <Check size={18} />
-                    <span>Save Custom Time</span>
+                    <span>Save Time</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setPickingManualTime(false)}
-                    className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all"
-                  >
-                    Back to Options
-                  </button>
+                  {!pillModal.isNewAfterBodyOut ? (
+                    <button
+                      type="button"
+                      onClick={() => setPickingManualTime(false)}
+                      className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all"
+                    >
+                      Back to Options
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={closeModal}
+                      className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all"
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </form>
               )}
             </div>
