@@ -53,7 +53,6 @@ export const AppProvider = ({ children }) => {
     return saved !== null ? JSON.parse(saved) : true;
   });
 
-  // NEW: Robot Ding Fail-Safe State
   const [robotDingEnabled, setRobotDingEnabled] = useState(() => {
     const saved = localStorage.getItem('robotDingEnabled');
     return saved !== null ? JSON.parse(saved) : true;
@@ -107,7 +106,14 @@ export const AppProvider = ({ children }) => {
 
   const toggleVisualFlash = () => setVisualFlash(prev => !prev);
   const toggleShowMilestones = () => setShowMilestones(prev => !prev);
-  const toggleRobotDing = () => setRobotDingEnabled(prev => !prev); // The toggle action
+  const toggleRobotDing = () => setRobotDingEnabled(prev => !prev);
+
+  const setMilestoneTime = (key, timestamp) => {
+    setMilestones(prev => ({
+      ...prev,
+      [key]: timestamp
+    }));
+  };
 
   const toggleMilestone = (key) => {
     setMilestones(prev => ({
@@ -126,33 +132,32 @@ export const AppProvider = ({ children }) => {
 
   const stopDelivery = (saveToHistory = false) => {
     if (saveToHistory && deliveryStartTime) {
-        const newSession = {
-            id: Date.now().toString(), 
-            recordedTimeZone,
-            deliveryStartTime,
-            bodyOutTimes,
-            apgar1MinParams,
-            apgar5MinParams,
-            milestones
-        };
-        const existingHistory = JSON.parse(localStorage.getItem('localBirthHistory') || '[]');
-        existingHistory.unshift(newSession); 
-        localStorage.setItem('localBirthHistory', JSON.stringify(existingHistory));
+      const newSession = {
+        id: Date.now().toString(),
+        recordedTimeZone,
+        deliveryStartTime,
+        bodyOutTimes,
+        apgar1MinParams,
+        apgar5MinParams,
+        milestones
+      };
+      const existingHistory = JSON.parse(localStorage.getItem('localBirthHistory') || '[]');
+      existingHistory.unshift(newSession);
+      localStorage.setItem('localBirthHistory', JSON.stringify(existingHistory));
     }
 
+    // Decoupled from milestones so resetting/canceling the timer does not wipe ROM/Crown/etc.
     setDeliveryStartTime(null);
     setRecordedTimeZone(null);
     setBodyOutTimes([]);
     setApgar1MinParams(null);
     setApgar5MinParams(null);
-    setMilestones({ rom: null, crown: null, firstCry: null, placenta: null }); 
 
     localStorage.removeItem('deliveryStartTime');
     localStorage.removeItem('recordedTimeZone');
     localStorage.removeItem('bodyOutTimes');
     localStorage.removeItem('apgar1MinParams');
     localStorage.removeItem('apgar5MinParams');
-    localStorage.removeItem('birthMilestones');
   };
 
   const markBodyOut = () => {
@@ -174,16 +179,17 @@ export const AppProvider = ({ children }) => {
   const openApgarModal = (interval) => setManualModal(interval);
   const closeManualModal = () => setManualModal(null);
 
-  // Wrap playChime so it always passes the current setting
   const playChimeWrapper = useCallback(() => {
-      playChime(robotDingEnabled);
+    playChime(robotDingEnabled);
   }, [playChime, robotDingEnabled]);
 
   return (
     <AppContext.Provider value={{
       APGAR_CONFIG, recordedTimeZone, deliveryStartTime, bodyOutTimes, apgar1MinParams,
-      apgar5MinParams, audioMode, milestones, visualFlash, showMilestones, robotDingEnabled, startDelivery, stopDelivery, markBodyOut,
-      saveApgarScore, toggleAudioMode, toggleVisualFlash, toggleShowMilestones, toggleRobotDing, toggleMilestone, playChime: playChimeWrapper, speakTime, manualModal,
+      apgar5MinParams, audioMode, milestones, visualFlash, showMilestones, robotDingEnabled,
+      startDelivery, stopDelivery, markBodyOut, saveApgarScore, toggleAudioMode,
+      toggleVisualFlash, toggleShowMilestones, toggleRobotDing, setMilestoneTime,
+      toggleMilestone, playChime: playChimeWrapper, speakTime, manualModal,
       openApgarModal, closeManualModal
     }}>
       {children}

@@ -113,7 +113,7 @@ export const Stopwatch = () => {
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">Reset Timer?</h3>
                 <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
-                  This will instantly cancel the current timer and clear all active data.
+                  This will instantly cancel the current timer and clear active timer data while keeping recorded milestones.
                 </p>
 
                 <div className="flex flex-col gap-2.5 sm:gap-3 w-full mt-2">
