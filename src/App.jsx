@@ -24,7 +24,7 @@ const MainTimerView = () => {
         </div>
       )}
       
-      <div className="mb-6 transform scale-105">
+      <div className="mb-6">
           <Stopwatch />
       </div>
 
@@ -83,7 +83,6 @@ const AppContent = () => {
     setShowBridge(true);
   }} />;
 
-  // FIXED: No more hardcoded cinematic dark mode! Properly respects light/dark themes.
   if (showBridge) return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-8 text-center transition-colors">
         <div className="w-20 h-20 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 rounded-3xl flex items-center justify-center mb-8 animate-bounce shadow-inner">

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
 import { Play, RotateCcw, AlertTriangle } from 'lucide-react';
 
@@ -97,38 +98,45 @@ export const Stopwatch = () => {
           </button>
         )}
 
-        {showResetConfirm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 max-w-sm w-full shadow-2xl relative overflow-hidden pointer-events-auto">
-              <div className="flex flex-col items-center text-center gap-4 relative z-10">
-                <div className="bg-rose-100 dark:bg-rose-900/30 p-4 rounded-full text-rose-500 dark:text-rose-400 mb-2">
-                  <AlertTriangle size={40} strokeWidth={2.5} />
+        {showResetConfirm && typeof document !== 'undefined' && createPortal(
+          <div
+            onClick={() => setShowResetConfirm(false)}
+            className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200/70 dark:border-slate-800 relative pointer-events-auto my-auto"
+            >
+              <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
+                <div className="bg-rose-100 dark:bg-rose-900/30 p-3.5 sm:p-4 rounded-full text-rose-500 dark:text-rose-400">
+                  <AlertTriangle size={36} strokeWidth={2.5} />
                 </div>
-                <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100">Reset Timer?</h3>
-                <p className="text-slate-500 dark:text-slate-400 font-medium mb-4">
+                <h3 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">Reset Timer?</h3>
+                <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
                   This will instantly cancel the current timer and clear all active data.
                 </p>
 
-                <div className="flex flex-col gap-3 w-full">
+                <div className="flex flex-col gap-2.5 sm:gap-3 w-full mt-2">
                   <button
                     onClick={() => {
                       stopDelivery();
                       setShowResetConfirm(false);
                     }}
-                    className="w-full py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-lg shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation"
+                    className="w-full py-3.5 sm:py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base sm:text-lg shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation"
                   >
                     Yes, Reset Timer
                   </button>
                   <button
                     onClick={() => setShowResetConfirm(false)}
-                    className="w-full py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all"
+                    className="w-full py-3.5 sm:py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all"
                   >
                     Keep Running
                   </button>
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </>
