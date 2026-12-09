@@ -105,7 +105,7 @@ export const Stopwatch = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200/70 dark:border-slate-800 relative pointer-events-auto my-auto"
+              className="bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 relative pointer-events-auto my-auto"
             >
               <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
                 <div className="bg-rose-100 dark:bg-rose-900/30 p-3.5 sm:p-4 rounded-full text-rose-500 dark:text-rose-400">
