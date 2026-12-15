@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, Clock, ChevronDown, ChevronUp, Activity } from "lucide-react";
 import { ApgarModal } from './ApgarModal';
 import { useAppContext } from '../context/AppProvider';
+import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
 // Extracted helper functions
 const formatDuration = (start, end) => {
@@ -100,7 +101,7 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
   );
 };
 
-const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalState, onEditScore, onFullEdit }) => {
+const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalState, onEditScore, onFullEdit, wordingStyle }) => {
   const [expanded, setExpanded] = useState(isActive); 
 
   const dateObj = new Date(session.deliveryStartTime);
@@ -129,6 +130,13 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
   const renderScores = (params, interval) => {
     const s = params?.scores;
     const hasScores = s && !params?.skipped && Object.keys(s).length > 0;
+    const scoreRows = hasScores ? [
+      { id: 'appearance', val: s.appearance },
+      { id: 'pulse', val: s.pulse },
+      { id: 'grimace', val: s.grimace },
+      { id: 'activity', val: s.activity },
+      { id: 'respiration', val: s.respiration },
+    ] : [];
 
     return (
       <div 
@@ -137,11 +145,19 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
       >
         {hasScores ? (
           <>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Color:</span><span className="font-black">{s.appearance ?? '-'}</span></div>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Pulse:</span><span className="font-black">{s.pulse ?? '-'}</span></div>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Grimace:</span><span className="font-black">{s.grimace ?? '-'}</span></div>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Tone:</span><span className="font-black">{s.activity ?? '-'}</span></div>
-            <div className="flex justify-between w-full pt-0.5 mb-2"><span>Breathing:</span><span className="font-black">{s.respiration ?? '-'}</span></div>
+            {scoreRows.map((row, rIdx) => (
+              <div
+                key={row.id}
+                className={`flex justify-between w-full gap-2 ${
+                  rIdx < scoreRows.length - 1
+                    ? 'border-b border-slate-100 dark:border-slate-700/50 pb-0.5'
+                    : 'pt-0.5 mb-2'
+                }`}
+              >
+                <span>{getApgarCategoryLabel(row.id, wordingStyle, 'compact')}:</span>
+                <span className="font-black shrink-0">{row.val ?? '-'}</span>
+              </div>
+            ))}
           </>
         ) : (
           <div className="text-center font-bold text-slate-400 py-2 mb-1 bg-slate-100 dark:bg-slate-800 rounded-lg">No scores recorded</div>
@@ -191,7 +207,6 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
         </div>
       )}
 
-      {/* Header Row */}
       <div className="flex justify-between items-center mb-5 mt-2">
         <div className="font-black text-xl sm:text-2xl text-slate-800 dark:text-slate-100">{dateFormatted}</div>
         
@@ -303,24 +318,21 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
 };
 
 export const HistoryTab = () => {
-  const { deliveryStartTime, bodyOutTimes, apgar1MinParams, apgar5MinParams, milestones, recordedTimeZone } = useAppContext();
+  const { deliveryStartTime, bodyOutTimes, apgar1MinParams, apgar5MinParams, milestones, recordedTimeZone, apgarWordingStyle } = useAppContext();
   
   const [modalState, setModalState] = useState({ isOpen: false, type: '', title: '', message: '', onConfirm: null });
   const [editApgarModal, setEditApgarModal] = useState({ isOpen: false, interval: null, session: null, index: null });
   const [fullEditModal, setFullEditModal] = useState({ isOpen: false, session: null, index: null });
 
-  // Load history purely from localStorage
   const [historyList, setHistoryList] = useState(() => {
     const saved = localStorage.getItem('localBirthHistory');
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Watch for changes to keep localStorage in sync
   useEffect(() => {
     localStorage.setItem('localBirthHistory', JSON.stringify(historyList));
   }, [historyList]);
 
-  // Construct a ghost session from the currently active variables
   const activeSession = deliveryStartTime ? {
     deliveryStartTime,
     bodyOutTimes,
@@ -467,6 +479,7 @@ export const HistoryTab = () => {
             setModalState={setModalState}
             onEditScore={openHistoricalApgarEdit}
             onFullEdit={openFullEdit}
+            wordingStyle={apgarWordingStyle}
           />
         </div>
       )}
@@ -488,6 +501,7 @@ export const HistoryTab = () => {
               setModalState={setModalState}
               onEditScore={openHistoricalApgarEdit}
               onFullEdit={openFullEdit}
+              wordingStyle={apgarWordingStyle}
             />
           ))}
         </div>

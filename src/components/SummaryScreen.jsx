@@ -1,9 +1,20 @@
 import React from 'react';
 import { useAppContext } from '../context/AppProvider';
 import { FileText, Edit2, CheckCircle2 } from 'lucide-react';
+import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
 export const SummaryScreen = () => {
-    const { recordedTimeZone, deliveryStartTime, bodyOutTimes, apgar1MinParams, apgar5MinParams, milestones, stopDelivery, openApgarModal } = useAppContext();
+    const {
+        recordedTimeZone,
+        deliveryStartTime,
+        bodyOutTimes,
+        apgar1MinParams,
+        apgar5MinParams,
+        milestones,
+        stopDelivery,
+        openApgarModal,
+        apgarWordingStyle
+    } = useAppContext();
 
     if (!deliveryStartTime) return null;
 
@@ -61,13 +72,28 @@ export const SummaryScreen = () => {
     const renderDetailedScores = (params) => {
         if (!params || params.skipped || !params.scores) return null;
         const s = params.scores;
+        const rows = [
+            { id: 'appearance', val: s.appearance },
+            { id: 'pulse', val: s.pulse },
+            { id: 'grimace', val: s.grimace },
+            { id: 'activity', val: s.activity },
+            { id: 'respiration', val: s.respiration },
+        ];
         return (
             <div className="flex flex-col gap-2 mt-5 w-full text-sm text-slate-700 dark:text-slate-200 bg-white/50 dark:bg-slate-900/40 p-4 rounded-2xl border border-white/40 dark:border-slate-700/50 shadow-sm">
-                <div className="flex justify-between w-full border-b border-slate-200/60 dark:border-slate-700/60 pb-1.5"><span className="text-slate-500">Color:</span><span className="font-black text-base">{s.appearance ?? '-'}</span></div>
-                <div className="flex justify-between w-full border-b border-slate-200/60 dark:border-slate-700/60 pb-1.5"><span className="text-slate-500">Heart Rate:</span><span className="font-black text-base">{s.pulse ?? '-'}</span></div>
-                <div className="flex justify-between w-full border-b border-slate-200/60 dark:border-slate-700/60 pb-1.5"><span className="text-slate-500">Reflex:</span><span className="font-black text-base">{s.grimace ?? '-'}</span></div>
-                <div className="flex justify-between w-full border-b border-slate-200/60 dark:border-slate-700/60 pb-1.5"><span className="text-slate-500">Tone:</span><span className="font-black text-base">{s.activity ?? '-'}</span></div>
-                <div className="flex justify-between w-full pt-1.5"><span className="text-slate-500">Breathing:</span><span className="font-black text-base">{s.respiration ?? '-'}</span></div>
+                {rows.map((r, idx) => (
+                    <div
+                        key={r.id}
+                        className={`flex justify-between w-full gap-2 ${
+                            idx < rows.length - 1
+                                ? 'border-b border-slate-200/60 dark:border-slate-700/60 pb-1.5'
+                                : 'pt-1.5'
+                        }`}
+                    >
+                        <span className="text-slate-500">{getApgarCategoryLabel(r.id, apgarWordingStyle)}:</span>
+                        <span className="font-black text-base">{r.val ?? '-'}</span>
+                    </div>
+                ))}
             </div>
         );
     };
@@ -141,7 +167,6 @@ export const SummaryScreen = () => {
                 )}
             </div>
 
-            {/* FIX: Adjusted text sizing, added horizontal padding, and shortened text for mobile screens */}
             <button
                 onClick={() => stopDelivery(true)}
                 className="mt-8 w-full py-4 sm:py-5 px-4 rounded-[2rem] bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base sm:text-xl flex justify-center items-center gap-2 sm:gap-3 transition-all active:scale-95 touch-manipulation shadow-xl shadow-indigo-500/20"
