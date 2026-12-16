@@ -125,11 +125,15 @@ export const AppProvider = ({ children }) => {
   const toggleShowMilestones = () => setShowMilestones(prev => !prev);
   const toggleRobotDing = () => setRobotDingEnabled(prev => !prev);
 
-  const setCustomApgarLabel = (categoryId, label) => {
-    setCustomApgarLabels(prev => ({
-      ...prev,
-      [categoryId]: label,
-    }));
+  const saveCustomApgarLabels = (nextLabels = {}) => {
+    const cleaned = {};
+    Object.entries(nextLabels).forEach(([key, val]) => {
+      if (typeof val === 'string' && val.trim().length > 0) {
+        cleaned[key] = val.trim();
+      }
+    });
+    setCustomApgarLabels(cleaned);
+    localStorage.setItem('customApgarLabels', JSON.stringify(cleaned));
   };
 
   const resetApgarLabels = () => {
@@ -229,7 +233,7 @@ export const AppProvider = ({ children }) => {
       apgar5MinParams, audioMode, milestones, visualFlash, vibrateEnabled, showMilestones,
       robotDingEnabled, customApgarLabels, startDelivery, stopDelivery, markBodyOut,
       saveApgarScore, toggleAudioMode, toggleVisualFlash, toggleVibrate, vibrateAlert,
-      toggleShowMilestones, toggleRobotDing, setCustomApgarLabel, resetApgarLabels,
+      toggleShowMilestones, toggleRobotDing, saveCustomApgarLabels, resetApgarLabels,
       setMilestoneTime, toggleMilestone, playChime: playChimeWrapper, speakTime,
       manualModal, openApgarModal, closeManualModal
     }}>
