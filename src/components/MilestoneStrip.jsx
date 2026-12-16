@@ -78,13 +78,6 @@ export const MilestoneStrip = ({ keys }) => {
     }
   };
 
-  const adjustMinutes = (deltaMins) => {
-    const currentMs = combineTimestampParts(dateInput, timeInput);
-    const base = Number.isNaN(currentMs) ? Date.now() : currentMs;
-    const nextMs = Math.min(base + deltaMins * 60 * 1000, Date.now());
-    seedPickerFromTs(nextMs);
-  };
-
   const handleSetBlank = () => {
     if (pillModal.btn) {
       setMilestoneTime(pillModal.btn.id, null);
@@ -275,30 +268,6 @@ export const MilestoneStrip = ({ keys }) => {
                       {futureError}
                     </p>
                   )}
-
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => adjustMinutes(-60)}
-                      className="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
-                    >
-                      -1 hr
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustMinutes(-15)}
-                      className="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
-                    >
-                      -15 min
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => adjustMinutes(-5)}
-                      className="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
-                    >
-                      -5 min
-                    </button>
-                  </div>
 
                   <button
                     type="submit"
