@@ -220,7 +220,7 @@ export const MilestoneStrip = ({ keys }) => {
                 </div>
               ) : (
                 <form onSubmit={handleSaveManualTime} className="w-full mt-1 space-y-3 text-left">
-                  <div className="flex flex-col sm:grid sm:grid-cols-2 gap-3 sm:gap-2 w-full">
+                  <div className="grid grid-cols-2 gap-2 w-full">
                     <div className="w-full min-w-0">
                       <label
                         htmlFor="milestone-manual-date"
@@ -238,7 +238,7 @@ export const MilestoneStrip = ({ keys }) => {
                           if (futureError) setFutureError('');
                         }}
                         required
-                        className="block w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold leading-normal text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="block w-full min-w-0 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold leading-normal text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
 
@@ -258,7 +258,7 @@ export const MilestoneStrip = ({ keys }) => {
                           if (futureError) setFutureError('');
                         }}
                         required
-                        className="block w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold leading-normal text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="block w-full min-w-0 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold leading-normal text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
                   </div>
