@@ -1,47 +1,35 @@
 export const APGAR_CATEGORY_META = [
   {
-    id: 'appearance',
-    standard: 'Color',
-    slash: 'Color / Appearance',
-    compactStandard: 'Color',
-    compactSlash: 'Color / App.',
-  },
-  {
     id: 'pulse',
-    standard: 'Heart Rate',
-    slash: 'Heart Rate / Pulse',
-    compactStandard: 'Pulse',
-    compactSlash: 'HR / Pulse',
-  },
-  {
-    id: 'grimace',
-    standard: 'Reflex',
-    slash: 'Reflex / Reflex Stimulation',
-    compactStandard: 'Reflex',
-    compactSlash: 'Reflex / Grimace',
-  },
-  {
-    id: 'activity',
-    standard: 'Muscle Tone',
-    slash: 'Muscle Tone / Activity',
-    compactStandard: 'Tone',
-    compactSlash: 'Tone / Activity',
+    defaultLabel: 'Heart Rate',
   },
   {
     id: 'respiration',
-    standard: 'Breathing',
-    slash: 'Breathing / Respiration',
-    compactStandard: 'Breathing',
-    compactSlash: 'Breath / Resp.',
+    defaultLabel: 'Respiratory Effort',
+  },
+  {
+    id: 'grimace',
+    defaultLabel: 'Reflex Stimulation',
+  },
+  {
+    id: 'activity',
+    defaultLabel: 'Muscle Tone',
+  },
+  {
+    id: 'appearance',
+    defaultLabel: 'Color',
   },
 ];
 
-export function getApgarCategoryLabel(categoryId, style = 'STANDARD', variant = 'default') {
-  const item = APGAR_CATEGORY_META.find((c) => c.id === categoryId);
-  if (!item) return categoryId;
-  const isSlash = style === 'SLASH';
-  if (variant === 'compact') {
-    return isSlash ? item.compactSlash : item.compactStandard;
+export const DEFAULT_APGAR_LABELS = APGAR_CATEGORY_META.reduce((acc, item) => {
+  acc[item.id] = item.defaultLabel;
+  return acc;
+}, {});
+
+export function getApgarCategoryLabel(categoryId, customLabels = {}) {
+  const override = customLabels?.[categoryId];
+  if (typeof override === 'string' && override.trim().length > 0) {
+    return override.trim();
   }
-  return isSlash ? item.slash : item.standard;
+  return DEFAULT_APGAR_LABELS[categoryId] || categoryId;
 }

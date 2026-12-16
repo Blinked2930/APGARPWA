@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppContext } from '../context/AppProvider';
-import { Zap, Smartphone, Settings as SettingsIcon, CheckSquare, Bot, AlertTriangle, Type } from 'lucide-react';
+import { Zap, Smartphone, Settings as SettingsIcon, CheckSquare, Bot, AlertTriangle, Type, RotateCcw } from 'lucide-react';
+import { APGAR_CATEGORY_META } from '../utils/apgarLabels';
 
 export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     const {
@@ -12,8 +13,9 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
         toggleShowMilestones,
         robotDingEnabled,
         toggleRobotDing,
-        apgarWordingStyle,
-        toggleApgarWordingStyle
+        customApgarLabels,
+        setCustomApgarLabel,
+        resetApgarLabels
     } = useAppContext();
     const [tourStep, setTourStep] = useState(isWalkthrough ? 1 : 0);
 
@@ -23,7 +25,6 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
 
     const supportsVibration = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
     const effectiveVibrateActive = supportsVibration && vibrateEnabled;
-    const isSlashStyle = apgarWordingStyle === 'SLASH';
 
     useEffect(() => {
         const refs = [null, step1Ref, step2Ref, step3Ref];
@@ -51,8 +52,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
         warning,
         tourActive,
         stepRef,
-        unsupported = false,
-        badgeText = null
+        unsupported = false
     }) => {
         const cardTone = unsupported
             ? 'bg-amber-50/90 dark:bg-rose-950/35 border-2 border-amber-300 dark:border-rose-800/80 opacity-75'
@@ -79,16 +79,9 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                         <div className={`p-3 rounded-2xl shrink-0 ${iconBoxTone}`}>
                             <Icon size={24} strokeWidth={2.5} />
                         </div>
-                        <div className="min-w-0">
-                            <h3 className={`text-lg sm:text-xl font-black tracking-tight leading-snug ${unsupported ? 'text-rose-900 dark:text-rose-200' : 'text-slate-900 dark:text-white'}`}>
-                                {title}
-                            </h3>
-                            {badgeText && (
-                                <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
-                                    {badgeText}
-                                </span>
-                            )}
-                        </div>
+                        <h3 className={`text-lg sm:text-xl font-black tracking-tight leading-snug ${unsupported ? 'text-rose-900 dark:text-rose-200' : 'text-slate-900 dark:text-white'}`}>
+                            {title}
+                        </h3>
                     </div>
 
                     <button
@@ -173,14 +166,58 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                     desc="Enables the quick-tap buttons for logging ROM, Crowning, First Cry, and Placenta delivery times."
                     tourActive={tourStep === 3}
                 />
-                <SettingRow
-                    icon={Type}
-                    title="APGAR Wording Style"
-                    active={isSlashStyle}
-                    onToggle={toggleApgarWordingStyle}
-                    badgeText={isSlashStyle ? 'Slash Style (e.g., Reflex / Reflex Stimulation)' : 'Standard Style'}
-                    desc="Switch APGAR criteria labels between concise standard wording and slash-paired terminology across scoring, summary, and history displays without altering saved scores."
-                />
+
+                <div className={`relative transition-all duration-500 rounded-[1.75rem] p-5 sm:p-6 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-sm ${tourStep > 0 ? 'opacity-20 blur-sm' : ''}`}>
+                    <div className="flex items-start justify-between gap-4 mb-3">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="p-3 rounded-2xl shrink-0 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">
+                                <Type size={24} strokeWidth={2.5} />
+                            </div>
+                            <div className="min-w-0">
+                                <h3 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-slate-900 dark:text-white">
+                                    Custom APGAR Wording
+                                </h3>
+                                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Defaults to Heart Rate, Respiratory Effort, Reflex Stimulation, Muscle Tone, and Color. Leave a field blank to use its default.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={resetApgarLabels}
+                            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                            title="Reset APGAR labels to defaults"
+                        >
+                            <RotateCcw size={14} />
+                            <span>Reset</span>
+                        </button>
+                    </div>
+
+                    <div className="space-y-3 mt-4">
+                        {APGAR_CATEGORY_META.map((cat) => {
+                            const currentVal = customApgarLabels?.[cat.id] ?? '';
+                            return (
+                                <div key={cat.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4">
+                                    <label
+                                        htmlFor={`apgar-label-${cat.id}`}
+                                        className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:w-40 shrink-0"
+                                    >
+                                        {cat.defaultLabel}
+                                    </label>
+                                    <input
+                                        id={`apgar-label-${cat.id}`}
+                                        type="text"
+                                        value={currentVal}
+                                        placeholder={cat.defaultLabel}
+                                        onChange={(e) => setCustomApgarLabel(cat.id, e.target.value)}
+                                        className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-sm font-bold text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -63,8 +63,13 @@ export const AppProvider = ({ children }) => {
     return saved !== null ? JSON.parse(saved) : true;
   });
 
-  const [apgarWordingStyle, setApgarWordingStyle] = useState(() => {
-    return localStorage.getItem('apgarWordingStyle') || 'STANDARD';
+  const [customApgarLabels, setCustomApgarLabels] = useState(() => {
+    try {
+      const saved = localStorage.getItem('customApgarLabels');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
   });
 
   const [manualModal, setManualModal] = useState(null);
@@ -77,7 +82,7 @@ export const AppProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('vibrateEnabled', JSON.stringify(vibrateEnabled)); }, [vibrateEnabled]);
   useEffect(() => { localStorage.setItem('showMilestones', JSON.stringify(showMilestones)); }, [showMilestones]);
   useEffect(() => { localStorage.setItem('robotDingEnabled', JSON.stringify(robotDingEnabled)); }, [robotDingEnabled]);
-  useEffect(() => { localStorage.setItem('apgarWordingStyle', apgarWordingStyle); }, [apgarWordingStyle]);
+  useEffect(() => { localStorage.setItem('customApgarLabels', JSON.stringify(customApgarLabels)); }, [customApgarLabels]);
 
   useEffect(() => {
     localStorage.setItem('birthMilestones', JSON.stringify(milestones));
@@ -119,8 +124,18 @@ export const AppProvider = ({ children }) => {
   const toggleVibrate = () => setVibrateEnabled(prev => !prev);
   const toggleShowMilestones = () => setShowMilestones(prev => !prev);
   const toggleRobotDing = () => setRobotDingEnabled(prev => !prev);
-  const toggleApgarWordingStyle = () =>
-    setApgarWordingStyle(prev => (prev === 'SLASH' ? 'STANDARD' : 'SLASH'));
+
+  const setCustomApgarLabel = (categoryId, label) => {
+    setCustomApgarLabels(prev => ({
+      ...prev,
+      [categoryId]: label,
+    }));
+  };
+
+  const resetApgarLabels = () => {
+    setCustomApgarLabels({});
+    localStorage.removeItem('customApgarLabels');
+  };
 
   const vibrateAlert = useCallback((pattern = [180, 80, 180]) => {
     if (!vibrateEnabled) return false;
@@ -212,11 +227,11 @@ export const AppProvider = ({ children }) => {
     <AppContext.Provider value={{
       APGAR_CONFIG, recordedTimeZone, deliveryStartTime, bodyOutTimes, apgar1MinParams,
       apgar5MinParams, audioMode, milestones, visualFlash, vibrateEnabled, showMilestones,
-      robotDingEnabled, apgarWordingStyle, startDelivery, stopDelivery, markBodyOut,
+      robotDingEnabled, customApgarLabels, startDelivery, stopDelivery, markBodyOut,
       saveApgarScore, toggleAudioMode, toggleVisualFlash, toggleVibrate, vibrateAlert,
-      toggleShowMilestones, toggleRobotDing, toggleApgarWordingStyle, setMilestoneTime,
-      toggleMilestone, playChime: playChimeWrapper, speakTime, manualModal,
-      openApgarModal, closeManualModal
+      toggleShowMilestones, toggleRobotDing, setCustomApgarLabel, resetApgarLabels,
+      setMilestoneTime, toggleMilestone, playChime: playChimeWrapper, speakTime,
+      manualModal, openApgarModal, closeManualModal
     }}>
       {children}
     </AppContext.Provider>
