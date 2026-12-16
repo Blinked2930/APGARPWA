@@ -4,8 +4,9 @@ import { useWakeLock } from '../hooks/useWakeLock';
 
 const AppContext = createContext();
 
-export const APGAR_INTERVALS = [1, 5, 10, 15, 20];
-export const EXTENDED_APGAR_INTERVALS = [10, 15, 20];
+export const CORE_APGAR_INTERVALS = [1, 5];
+export const ADDITIONAL_APGAR_INTERVALS = [10, 15, 20];
+export const ALL_APGAR_INTERVALS = [1, 5, 10, 15, 20];
 
 const APGAR_CONFIG = {
   INTERVAL_1: 60000,
@@ -63,20 +64,40 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const [unlockedExtendedIntervals, setUnlockedExtendedIntervals] = useState(() => {
+  // User-configured additional APGAR times (only 10, 15, 20 are configurable; 1 and 5 are always fixed)
+  const [configuredAdditionalIntervals, setConfiguredAdditionalIntervals] = useState(() => {
     try {
-      const saved = localStorage.getItem('unlockedExtendedIntervals');
-      return saved ? JSON.parse(saved) : [];
+      const saved = localStorage.getItem('configuredAdditionalIntervals');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? ADDITIONAL_APGAR_INTERVALS.filter((iv) => parsed.includes(iv))
+        : [];
     } catch {
       return [];
     }
   });
 
-  const [minApgarThreshold, setMinApgarThreshold] = useState(() => {
-    const saved = localStorage.getItem('minApgarThreshold');
+  // Intervals actively running/unlocked during the current birth session (e.g. from low APGAR threshold or "+ Additional APGAR")
+  const [sessionAdditionalIntervals, setSessionAdditionalIntervals] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sessionAdditionalIntervals');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? ADDITIONAL_APGAR_INTERVALS.filter((iv) => parsed.includes(iv))
+        : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Custom low APGAR score threshold: if a completed score is strictly below (<) this number, start the next extended timer
+  const [lowApgarThreshold, setLowApgarThreshold] = useState(() => {
+    const saved = localStorage.getItem('lowApgarThreshold');
     if (saved === null || saved === '' || saved === 'null') return null;
-    const parsed = Number(saved);
-    return Number.isNaN(parsed) ? null : parsed;
+    const num = Number(saved);
+    return Number.isNaN(num) ? null : Math.max(0, Math.min(10, Math.floor(num)));
   });
 
   const [milestones, setMilestones] = useState(() => {
@@ -129,11 +150,14 @@ export const AppProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('robotDingEnabled', JSON.stringify(robotDingEnabled)); }, [robotDingEnabled]);
   useEffect(() => { localStorage.setItem('customApgarLabels', JSON.stringify(customApgarLabels)); }, [customApgarLabels]);
   useEffect(() => {
-    localStorage.setItem('minApgarThreshold', minApgarThreshold === null ? 'null' : String(minApgarThreshold));
-  }, [minApgarThreshold]);
+    localStorage.setItem('configuredAdditionalIntervals', JSON.stringify(configuredAdditionalIntervals));
+  }, [configuredAdditionalIntervals]);
   useEffect(() => {
-    localStorage.setItem('unlockedExtendedIntervals', JSON.stringify(unlockedExtendedIntervals));
-  }, [unlockedExtendedIntervals]);
+    localStorage.setItem('sessionAdditionalIntervals', JSON.stringify(sessionAdditionalIntervals));
+  }, [sessionAdditionalIntervals]);
+  useEffect(() => {
+    localStorage.setItem('lowApgarThreshold', lowApgarThreshold === null ? 'null' : String(lowApgarThreshold));
+  }, [lowApgarThreshold]);
 
   useEffect(() => {
     localStorage.setItem('birthMilestones', JSON.stringify(milestones));
@@ -189,24 +213,26 @@ export const AppProvider = ({ children }) => {
     20: apgar20MinParams,
   }), [apgar1MinParams, apgar5MinParams, apgar10MinParams, apgar15MinParams, apgar20MinParams]);
 
-  const thresholdTriggeredExtended = useMemo(() => {
-    if (minApgarThreshold === null || minApgarThreshold === undefined) return false;
-    const allRecorded = [apgar1MinParams, apgar5MinParams, apgar10MinParams, apgar15MinParams, apgar20MinParams];
-    return allRecorded.some(
-      (p) => p && !p.skipped && !p.inProgress && typeof p.total === 'number' && p.total <= minApgarThreshold
-    );
-  }, [minApgarThreshold, apgar1MinParams, apgar5MinParams, apgar10MinParams, apgar15MinParams, apgar20MinParams]);
-
-  const activeExtendedIntervals = useMemo(() => {
-    const set = new Set(unlockedExtendedIntervals);
-    if (thresholdTriggeredExtended) {
-      EXTENDED_APGAR_INTERVALS.forEach((iv) => set.add(iv));
-    }
-    [10, 15, 20].forEach((iv) => {
-      if (apgarParamsByInterval[iv]) set.add(iv);
+  // Additional intervals active for the current session: configured in settings + triggered/added in session + any already recorded
+  const activeAdditionalIntervals = useMemo(() => {
+    const merged = new Set([
+      ...configuredAdditionalIntervals,
+      ...sessionAdditionalIntervals,
+    ]);
+    ADDITIONAL_APGAR_INTERVALS.forEach((iv) => {
+      if (apgarParamsByInterval[iv]) merged.add(iv);
     });
-    return EXTENDED_APGAR_INTERVALS.filter((iv) => set.has(iv));
-  }, [unlockedExtendedIntervals, thresholdTriggeredExtended, apgarParamsByInterval]);
+    return ADDITIONAL_APGAR_INTERVALS.filter((iv) => merged.has(iv));
+  }, [configuredAdditionalIntervals, sessionAdditionalIntervals, apgarParamsByInterval]);
+
+  const toggleConfiguredAdditionalInterval = (interval) => {
+    if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return; // 1m and 5m cannot be removed/toggled off
+    setConfiguredAdditionalIntervals((prev) =>
+      prev.includes(interval)
+        ? prev.filter((item) => item !== interval)
+        : ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === interval)
+    );
+  };
 
   const toggleAudioMode = () => {
     initAudio();
@@ -295,7 +321,7 @@ export const AppProvider = ({ children }) => {
     setApgar10MinParams(null);
     setApgar15MinParams(null);
     setApgar20MinParams(null);
-    setUnlockedExtendedIntervals([]);
+    setSessionAdditionalIntervals([]);
 
     localStorage.removeItem('deliveryStartTime');
     localStorage.removeItem('recordedTimeZone');
@@ -305,7 +331,7 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem('apgar10MinParams');
     localStorage.removeItem('apgar15MinParams');
     localStorage.removeItem('apgar20MinParams');
-    localStorage.removeItem('unlockedExtendedIntervals');
+    localStorage.removeItem('sessionAdditionalIntervals');
   };
 
   const markBodyOut = () => {
@@ -316,6 +342,26 @@ export const AppProvider = ({ children }) => {
     setBodyOutTimes(prev => prev.length === 0 ? [Date.now()] : prev);
   };
 
+  // Starts/activates the next sequential additional APGAR interval (10 -> 15 -> 20) without closing the session
+  const startNextAdditionalApgarTimer = useCallback((openModalAfter = false) => {
+    const nextInterval = ADDITIONAL_APGAR_INTERVALS.find(
+      (iv) => !activeAdditionalIntervals.includes(iv) && !apgarParamsByInterval[iv]
+    ) || ADDITIONAL_APGAR_INTERVALS.find(
+      (iv) => !activeAdditionalIntervals.includes(iv)
+    );
+
+    if (nextInterval) {
+      setSessionAdditionalIntervals((prev) =>
+        ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === nextInterval)
+      );
+      if (openModalAfter) {
+        setManualModal(nextInterval);
+      }
+      return nextInterval;
+    }
+    return null;
+  }, [activeAdditionalIntervals, apgarParamsByInterval]);
+
   const saveApgarScore = (interval, scoreData) => {
     if (interval === 1) setApgar1MinParams(scoreData);
     else if (interval === 5) setApgar5MinParams(scoreData);
@@ -323,40 +369,39 @@ export const AppProvider = ({ children }) => {
     else if (interval === 15) setApgar15MinParams(scoreData);
     else if (interval === 20) setApgar20MinParams(scoreData);
 
-    if (
-      minApgarThreshold !== null &&
+    // If score is completed and strictly below the custom threshold, start the next extended timer (10/15/20m)
+    const isCompletedScore =
       scoreData &&
       !scoreData.skipped &&
       !scoreData.inProgress &&
-      typeof scoreData.total === 'number' &&
-      scoreData.total <= minApgarThreshold
-    ) {
-      setUnlockedExtendedIntervals((prev) => Array.from(new Set([...prev, ...EXTENDED_APGAR_INTERVALS])));
-    }
-  };
+      typeof scoreData.total === 'number';
 
-  const unlockAndOpenNextAdditionalApgar = () => {
-    const nextInterval = EXTENDED_APGAR_INTERVALS.find((iv) => !activeExtendedIntervals.includes(iv));
-    if (nextInterval) {
-      setUnlockedExtendedIntervals((prev) => Array.from(new Set([...prev, nextInterval])));
-      setManualModal(nextInterval);
-      return nextInterval;
+    if (isCompletedScore && lowApgarThreshold !== null && scoreData.total < lowApgarThreshold) {
+      const nextExtended = ADDITIONAL_APGAR_INTERVALS.find(
+        (iv) => iv > interval && !activeAdditionalIntervals.includes(iv)
+      ) || ADDITIONAL_APGAR_INTERVALS.find(
+        (iv) => !activeAdditionalIntervals.includes(iv)
+      );
+
+      if (nextExtended) {
+        setSessionAdditionalIntervals((prev) =>
+          ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === nextExtended)
+        );
+      }
     }
-    const firstUncompleted = EXTENDED_APGAR_INTERVALS.find((iv) => !apgarParamsByInterval[iv] || apgarParamsByInterval[iv]?.inProgress || apgarParamsByInterval[iv]?.skipped);
-    const target = firstUncompleted || 10;
-    setManualModal(target);
-    return target;
   };
 
   const openApgarModal = (interval) => {
-    if (EXTENDED_APGAR_INTERVALS.includes(interval)) {
-      setUnlockedExtendedIntervals((prev) => Array.from(new Set([...prev, interval])));
+    if (ADDITIONAL_APGAR_INTERVALS.includes(interval)) {
+      setSessionAdditionalIntervals((prev) =>
+        ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === interval)
+      );
     }
     setManualModal(interval);
   };
 
   const openAllApgarsModal = () => {
-    const intervalsToOpen = [1, 5, ...activeExtendedIntervals];
+    const intervalsToOpen = [1, 5, ...activeAdditionalIntervals];
     setManualModal(intervalsToOpen);
   };
 
@@ -369,8 +414,9 @@ export const AppProvider = ({ children }) => {
   return (
     <AppContext.Provider value={{
       APGAR_CONFIG,
-      APGAR_INTERVALS,
-      EXTENDED_APGAR_INTERVALS,
+      CORE_APGAR_INTERVALS,
+      ADDITIONAL_APGAR_INTERVALS,
+      ALL_APGAR_INTERVALS,
       INTERVAL_TO_CONFIG_KEY,
       recordedTimeZone,
       deliveryStartTime,
@@ -381,10 +427,12 @@ export const AppProvider = ({ children }) => {
       apgar15MinParams,
       apgar20MinParams,
       apgarParamsByInterval,
-      activeExtendedIntervals,
-      minApgarThreshold,
-      setMinApgarThreshold,
-      unlockAndOpenNextAdditionalApgar,
+      configuredAdditionalIntervals,
+      toggleConfiguredAdditionalInterval,
+      activeAdditionalIntervals,
+      startNextAdditionalApgarTimer,
+      lowApgarThreshold,
+      setLowApgarThreshold,
       audioMode,
       milestones,
       visualFlash,

@@ -6,7 +6,7 @@ export const ApgarOrchestrator = () => {
   const {
     bodyOutTimes,
     apgarParamsByInterval,
-    activeExtendedIntervals,
+    activeAdditionalIntervals,
     manualModal,
     setManualModal,
     closeManualModal,
@@ -23,7 +23,7 @@ export const ApgarOrchestrator = () => {
       return;
     }
 
-    [1, 5, ...activeExtendedIntervals].forEach((iv) => {
+    [1, 5, ...activeAdditionalIntervals].forEach((iv) => {
       if (apgarParamsByInterval[iv]) {
         promptedIntervals.current.add(iv);
       }
@@ -34,7 +34,7 @@ export const ApgarOrchestrator = () => {
     const checkIntervals = () => {
       const elapsed = Date.now() - firstBodyOut;
       const intervalsToCheck = [
-        ...activeExtendedIntervals
+        ...activeAdditionalIntervals
           .slice()
           .reverse()
           .map((iv) => ({
@@ -57,7 +57,7 @@ export const ApgarOrchestrator = () => {
     checkIntervals();
     const interval = setInterval(checkIntervals, 1000);
     return () => clearInterval(interval);
-  }, [bodyOutTimes, apgarParamsByInterval, activeExtendedIntervals, APGAR_CONFIG]);
+  }, [bodyOutTimes, apgarParamsByInterval, activeAdditionalIntervals, APGAR_CONFIG]);
 
   const handleAutoClose = () => {
     if (currentModal) promptedIntervals.current.add(currentModal);

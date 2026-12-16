@@ -16,7 +16,7 @@ const StatusBadge = ({ interval, params, openApgarModal }) => {
         e.stopPropagation();
         openApgarModal(interval);
       }}
-      className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100/50 hover:bg-slate-200/50 dark:bg-slate-800/50 dark:hover:bg-slate-700/50 text-slate-600 dark:text-slate-300 rounded-xl transition-colors font-bold text-xs uppercase tracking-wider border border-slate-200 dark:border-slate-700 relative z-50"
+      className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100/70 hover:bg-slate-200/70 dark:bg-slate-800/70 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 rounded-xl transition-colors font-bold text-xs uppercase tracking-wider border border-slate-200 dark:border-slate-700 relative z-50 cursor-pointer active:scale-95"
     >
       {isInProgress ? <Clock3 size={14} className="text-amber-500" /> : isSkipped ? <Plus size={14} /> : <Edit2 size={14} />}
       {isInProgress ? 'Resume' : isSkipped ? 'Enter' : 'Edit'}
@@ -29,9 +29,9 @@ export const ApgarTimer = () => {
     bodyOutTimes,
     apgar5MinParams,
     apgarParamsByInterval,
-    activeExtendedIntervals,
-    EXTENDED_APGAR_INTERVALS,
-    unlockAndOpenNextAdditionalApgar,
+    activeAdditionalIntervals,
+    ADDITIONAL_APGAR_INTERVALS,
+    startNextAdditionalApgarTimer,
     openApgarModal,
     audioMode,
     playChime,
@@ -120,8 +120,8 @@ export const ApgarTimer = () => {
     return 'bg-indigo-500';
   };
 
-  const intervalsShown = [1, 5, ...activeExtendedIntervals];
-  const canAddMoreExtended = activeExtendedIntervals.length < EXTENDED_APGAR_INTERVALS.length;
+  const intervalsShown = [1, 5, ...activeAdditionalIntervals];
+  const canStartMoreExtended = activeAdditionalIntervals.length < ADDITIONAL_APGAR_INTERVALS.length;
   const showAdditionalButton = Boolean(apgar5MinParams) || elapsed >= APGAR_CONFIG.INTERVAL_2;
 
   return (
@@ -134,13 +134,13 @@ export const ApgarTimer = () => {
           Apgar
         </h3>
 
-        {showAdditionalButton && canAddMoreExtended && (
+        {showAdditionalButton && canStartMoreExtended && (
           <button
             type="button"
-            onClick={unlockAndOpenNextAdditionalApgar}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70 font-black text-[11px] uppercase tracking-wider transition-all active:scale-95 touch-manipulation"
+            onClick={() => startNextAdditionalApgarTimer(false)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation cursor-pointer shadow-sm"
           >
-            <Plus size={13} strokeWidth={3} />
+            <Plus size={14} strokeWidth={3} />
             <span>Additional APGAR</span>
           </button>
         )}

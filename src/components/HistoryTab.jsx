@@ -195,6 +195,42 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
     );
   };
 
+  const renderCryAndPlacentaPair = () => {
+    const hasCry = Boolean(m.firstCry);
+    const hasPlacenta = Boolean(m.placenta);
+    if (!hasCry && !hasPlacenta) return null;
+
+    if (hasCry && hasPlacenta) {
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+          <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30">
+            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-sm">🗣️</span> First Cry
+            </span>
+            <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {formatTimeWithTz(m.firstCry, tz)} {getTimezoneBadge(tz)}
+            </span>
+          </div>
+          <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30">
+            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-sm">🩸</span> Placenta
+            </span>
+            <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {formatTimeWithTz(m.placenta, tz)} {getTimezoneBadge(tz)}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mb-4">
+        <MilestoneRow label="First Cry" ts={m.firstCry} icon="🗣️" />
+        <MilestoneRow label="Placenta" ts={m.placenta} icon="🩸" />
+      </div>
+    );
+  };
+
   let cardStyles = 'bg-white border-slate-100 dark:bg-slate-800 dark:border-slate-700';
   if (isActive) cardStyles = 'bg-indigo-50/30 border-indigo-200 shadow-indigo-500/10 shadow-lg dark:bg-indigo-900/10 dark:border-indigo-800/50';
 
@@ -269,12 +305,7 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
         </div>
       </div>
 
-      {(m.firstCry || m.placenta) && (
-        <div className="mb-4">
-          <MilestoneRow label="First Cry" ts={m.firstCry} icon="🗣️" />
-          <MilestoneRow label="Placenta" ts={m.placenta} icon="🩸" />
-        </div>
-      )}
+      {renderCryAndPlacentaPair()}
 
       <div className="w-full border-b border-slate-100 dark:border-slate-700/50 mb-4"></div>
 

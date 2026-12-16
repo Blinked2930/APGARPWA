@@ -18,9 +18,9 @@ const MainTimerView = () => {
   const {
     bodyOutTimes,
     apgar5MinParams,
-    activeExtendedIntervals,
-    EXTENDED_APGAR_INTERVALS,
-    unlockAndOpenNextAdditionalApgar,
+    activeAdditionalIntervals,
+    ADDITIONAL_APGAR_INTERVALS,
+    startNextAdditionalApgarTimer,
     showMilestones,
     isRunning,
     elapsed,
@@ -28,7 +28,7 @@ const MainTimerView = () => {
   } = useAppContext();
 
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
-  const canAddMoreExtended = activeExtendedIntervals.length < EXTENDED_APGAR_INTERVALS.length;
+  const canStartMoreExtended = activeAdditionalIntervals.length < ADDITIONAL_APGAR_INTERVALS.length;
 
   return (
     <div
@@ -58,15 +58,15 @@ const MainTimerView = () => {
 
       {apgar5MinParams && (
         <div className="w-full flex flex-col gap-3">
-          {canAddMoreExtended && (
+          {canStartMoreExtended && (
             <div className="flex justify-center">
               <button
                 type="button"
-                onClick={unlockAndOpenNextAdditionalApgar}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70 font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation shadow-sm"
+                onClick={() => startNextAdditionalApgarTimer(false)}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider transition-all active:scale-95 touch-manipulation shadow-md shadow-indigo-500/20 cursor-pointer"
               >
-                <Plus size={14} strokeWidth={3} />
-                <span>+ Additional APGAR</span>
+                <Plus size={16} strokeWidth={3} />
+                <span>Start Additional APGAR</span>
               </button>
             </div>
           )}

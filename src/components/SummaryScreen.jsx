@@ -13,7 +13,7 @@ export const SummaryScreen = () => {
     apgar10MinParams,
     apgar15MinParams,
     apgar20MinParams,
-    activeExtendedIntervals,
+    activeAdditionalIntervals,
     milestones,
     stopDelivery,
     openApgarModal,
@@ -77,6 +77,42 @@ export const SummaryScreen = () => {
     );
   };
 
+  const renderCryAndPlacentaPair = () => {
+    const hasCry = Boolean(milestones?.firstCry);
+    const hasPlacenta = Boolean(milestones?.placenta);
+    if (!hasCry && !hasPlacenta) return null;
+
+    if (hasCry && hasPlacenta) {
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex flex-col justify-between bg-emerald-50 dark:bg-emerald-900/10 p-4 sm:p-5 rounded-2xl gap-1.5">
+            <span className="font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
+              <span className="text-base">🗣️</span> First Cry
+            </span>
+            <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
+              {formatTimestamp(milestones.firstCry)} <TimeZoneBadge />
+            </span>
+          </div>
+          <div className="flex flex-col justify-between bg-emerald-50 dark:bg-emerald-900/10 p-4 sm:p-5 rounded-2xl gap-1.5">
+            <span className="font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
+              <span className="text-base">🩸</span> Placenta Delivered
+            </span>
+            <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
+              {formatTimestamp(milestones.placenta)} <TimeZoneBadge />
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <MilestoneRow label="First Cry" ts={milestones.firstCry} icon="🗣️" />
+        <MilestoneRow label="Placenta Delivered" ts={milestones.placenta} icon="🩸" />
+      </>
+    );
+  };
+
   const renderDetailedScores = (params) => {
     if (!params || params.skipped || !params.scores) return null;
     const s = params.scores;
@@ -110,7 +146,7 @@ export const SummaryScreen = () => {
     { iv: 10, params: apgar10MinParams, box: 'bg-emerald-50 dark:bg-emerald-900/10', label: 'text-emerald-800 dark:text-emerald-300', num: 'text-emerald-600 dark:text-emerald-400', meta: 'text-emerald-500/70' },
     { iv: 15, params: apgar15MinParams, box: 'bg-amber-50 dark:bg-amber-900/10', label: 'text-amber-800 dark:text-amber-300', num: 'text-amber-600 dark:text-amber-400', meta: 'text-amber-500/70' },
     { iv: 20, params: apgar20MinParams, box: 'bg-rose-50 dark:bg-rose-900/10', label: 'text-rose-800 dark:text-rose-300', num: 'text-rose-600 dark:text-rose-400', meta: 'text-rose-500/70' },
-  ].filter((b) => activeExtendedIntervals.includes(b.iv) || Boolean(b.params));
+  ].filter((b) => activeAdditionalIntervals.includes(b.iv) || Boolean(b.params));
 
   return (
     <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 overflow-hidden relative z-10">
@@ -141,8 +177,7 @@ export const SummaryScreen = () => {
           </div>
         ))}
 
-        <MilestoneRow label="First Cry" ts={milestones.firstCry} icon="🗣️" />
-        <MilestoneRow label="Placenta Delivered" ts={milestones.placenta} icon="🩸" />
+        {renderCryAndPlacentaPair()}
 
         {apgar1MinParams && (
           <div className="flex flex-col bg-violet-50 dark:bg-violet-900/10 p-5 sm:p-6 rounded-3xl relative">
