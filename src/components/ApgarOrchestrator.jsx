@@ -14,6 +14,13 @@ export const ApgarOrchestrator = () => {
       return;
     }
 
+    if (apgar1MinParams) {
+      promptedIntervals.current.add(1);
+    }
+    if (apgar5MinParams) {
+      promptedIntervals.current.add(5);
+    }
+
     const firstBodyOut = bodyOutTimes[0];
 
     const checkIntervals = () => {
@@ -44,11 +51,17 @@ export const ApgarOrchestrator = () => {
     return () => clearInterval(interval);
   }, [bodyOutTimes, apgar1MinParams, apgar5MinParams, APGAR_CONFIG]);
 
+  const handleAutoClose = () => {
+    if (currentModal === 1) promptedIntervals.current.add(1);
+    if (currentModal === 5) promptedIntervals.current.add(5);
+    setCurrentModal(null);
+  };
+
   if (manualModal) {
     return <ApgarModal interval={manualModal} onClose={closeManualModal} />;
   }
 
   if (!currentModal) return null;
 
-  return <ApgarModal interval={currentModal} onClose={() => setCurrentModal(null)} />;
+  return <ApgarModal interval={currentModal} onClose={handleAutoClose} />;
 };

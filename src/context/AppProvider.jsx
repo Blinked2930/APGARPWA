@@ -5,8 +5,8 @@ import { useWakeLock } from '../hooks/useWakeLock';
 const AppContext = createContext();
 
 const APGAR_CONFIG = {
-  INTERVAL_1: 60000,
-  INTERVAL_2: 300000,
+  INTERVAL_1: 5000,
+  INTERVAL_2: 5000,
 };
 
 export const AppProvider = ({ children }) => {
