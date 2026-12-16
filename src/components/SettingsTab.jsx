@@ -64,7 +64,14 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     safeManualIntervals.includes(iv)
   );
 
+  const handleSelectMode = (mode) => {
+    if (typeof setAdditionalApgarMode === 'function') {
+      setAdditionalApgarMode(mode);
+    }
+  };
+
   const handleThresholdChange = (raw) => {
+    if (typeof setLowApgarThreshold !== 'function') return;
     if (raw === '') {
       setLowApgarThreshold(0);
       return;
@@ -222,7 +229,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
           tourActive={tourStep === 3}
         />
 
-        {/* Additional APGARs: Threshold vs Manual (expands to select which intervals are always on) */}
+        {/* Additional APGARs: Threshold vs Manual */}
         <div className={`relative transition-all duration-500 rounded-[1.75rem] p-5 sm:p-6 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-sm ${tourStep > 0 ? 'opacity-20 blur-sm' : ''}`}>
           <div className="flex items-center gap-3.5 mb-4">
             <div className="p-3 rounded-2xl shrink-0 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">
@@ -241,7 +248,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              onClick={() => setAdditionalApgarMode('THRESHOLD')}
+              onClick={() => handleSelectMode('THRESHOLD')}
               className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer border ${
                 additionalApgarMode === 'THRESHOLD'
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
@@ -253,7 +260,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
 
             <button
               type="button"
-              onClick={() => setAdditionalApgarMode('MANUAL')}
+              onClick={() => handleSelectMode('MANUAL')}
               className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                 additionalApgarMode === 'MANUAL'
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
@@ -299,7 +306,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setAllManualAlwaysOnIntervals(true)}
+                    onClick={() => setAllManualAlwaysOnIntervals?.(true)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
                       allManualSelected
                         ? 'bg-indigo-600 text-white'
@@ -310,7 +317,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setAllManualAlwaysOnIntervals(false)}
+                    onClick={() => setAllManualAlwaysOnIntervals?.(false)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
                       safeManualIntervals.length === 0
                         ? 'bg-slate-700 text-white dark:bg-slate-600'
@@ -329,7 +336,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                     <button
                       key={iv}
                       type="button"
-                      onClick={() => toggleManualAlwaysOnInterval(iv)}
+                      onClick={() => toggleManualAlwaysOnInterval?.(iv)}
                       className={`py-3 px-3 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer border active:scale-95 ${
                         isAlwaysOn
                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
