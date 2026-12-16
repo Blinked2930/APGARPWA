@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
-import { Clock, Eraser, CalendarClock, Check, X } from 'lucide-react';
+import { Clock, Eraser, CalendarClock, Calendar, Check, X } from 'lucide-react';
 
 function splitTimestampParts(ts) {
   const d = new Date(ts || Date.now());
@@ -18,6 +18,20 @@ function combineTimestampParts(dateStr, timeStr) {
   const [hours, minutes] = timeStr.split(':').map(Number);
   const d = new Date(year, month - 1, day, hours, minutes, 0, 0);
   return d.getTime();
+}
+
+function formatDisplayDate(dateStr) {
+  if (!dateStr) return 'Select date';
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatDisplayTime(timeStr) {
+  if (!timeStr) return 'Select time';
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  const d = new Date(2000, 0, 1, hours, minutes);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
 export const MilestoneStrip = ({ keys }) => {
@@ -220,46 +234,58 @@ export const MilestoneStrip = ({ keys }) => {
                 </div>
               ) : (
                 <form onSubmit={handleSaveManualTime} className="w-full mt-1 space-y-3 text-left">
-                  <div className="flex items-stretch gap-2.5 w-full">
-                    <div className="flex-[1.35] min-w-0 overflow-hidden">
+                  <div className="grid grid-cols-2 gap-2.5 w-full">
+                    <div className="min-w-0">
                       <label
                         htmlFor="milestone-manual-date"
-                        className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
+                        className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
                       >
                         Date
                       </label>
-                      <input
-                        id="milestone-manual-date"
-                        type="date"
-                        max={todayDateStr}
-                        value={dateInput}
-                        onChange={(e) => {
-                          setDateInput(e.target.value);
-                          if (futureError) setFutureError('');
-                        }}
-                        required
-                        className="appearance-none block w-full max-w-full min-w-0 h-[44px] px-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
+                      <div className="relative h-12 rounded-2xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 transition-all overflow-hidden">
+                        <div className="pointer-events-none flex items-center justify-center gap-1.5 h-full px-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                          <Calendar size={15} className="shrink-0 text-indigo-500 dark:text-indigo-400" />
+                          <span className="truncate">{formatDisplayDate(dateInput)}</span>
+                        </div>
+                        <input
+                          id="milestone-manual-date"
+                          type="date"
+                          max={todayDateStr}
+                          value={dateInput}
+                          onChange={(e) => {
+                            setDateInput(e.target.value);
+                            if (futureError) setFutureError('');
+                          }}
+                          required
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                      </div>
                     </div>
 
-                    <div className="flex-1 min-w-0 overflow-hidden">
+                    <div className="min-w-0">
                       <label
                         htmlFor="milestone-manual-time"
-                        className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
+                        className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
                       >
                         Time
                       </label>
-                      <input
-                        id="milestone-manual-time"
-                        type="time"
-                        value={timeInput}
-                        onChange={(e) => {
-                          setTimeInput(e.target.value);
-                          if (futureError) setFutureError('');
-                        }}
-                        required
-                        className="appearance-none block w-full max-w-full min-w-0 h-[44px] px-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
+                      <div className="relative h-12 rounded-2xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 transition-all overflow-hidden">
+                        <div className="pointer-events-none flex items-center justify-center gap-1.5 h-full px-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                          <Clock size={15} className="shrink-0 text-indigo-500 dark:text-indigo-400" />
+                          <span className="truncate">{formatDisplayTime(timeInput)}</span>
+                        </div>
+                        <input
+                          id="milestone-manual-time"
+                          type="time"
+                          value={timeInput}
+                          onChange={(e) => {
+                            setTimeInput(e.target.value);
+                            if (futureError) setFutureError('');
+                          }}
+                          required
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                      </div>
                     </div>
                   </div>
 
