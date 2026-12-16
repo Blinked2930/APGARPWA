@@ -172,7 +172,7 @@ export const SummaryScreen = () => {
                 className="mt-8 w-full py-4 sm:py-5 px-4 rounded-[2rem] bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base sm:text-xl flex justify-center items-center gap-2 sm:gap-3 transition-all active:scale-95 touch-manipulation shadow-xl shadow-indigo-500/20"
             >
                 <CheckCircle2 size={24} className="shrink-0" />
-                <span>SAVE & FINISH</span>
+                <span>FINISH</span>
             </button>
         </div>
     );

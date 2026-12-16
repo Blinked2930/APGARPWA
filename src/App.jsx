@@ -17,15 +17,15 @@ import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-
 const MainTimerView = () => {
   const { bodyOutTimes, apgar5MinParams, showMilestones } = useAppContext();
   return (
-    <div className="w-full max-w-2xl flex flex-col items-center px-4 mx-auto shrink-0 relative z-20">
+    <div className="w-full max-w-2xl flex flex-col items-center px-4 mx-auto my-auto shrink-0 relative z-20">
       {showMilestones && (
         <div className="w-full mb-6">
-            <MilestoneStrip keys={['rom', 'crown']} />
+          <MilestoneStrip keys={['rom', 'crown']} />
         </div>
       )}
-      
+
       <div className="mb-6">
-          <Stopwatch />
+        <Stopwatch />
       </div>
 
       {!apgar5MinParams && (
@@ -40,10 +40,10 @@ const MainTimerView = () => {
 
       {showMilestones && (
         <div className="w-full mt-6">
-            <MilestoneStrip keys={['firstCry', 'placenta']} />
+          <MilestoneStrip keys={['firstCry', 'placenta']} />
         </div>
       )}
-      
+
       {apgar5MinParams && <SummaryScreen />}
       <ApgarOrchestrator />
     </div>
@@ -61,11 +61,11 @@ const AppContent = () => {
     const settingsDone = localStorage.getItem('settingsTutorialCompleted') === 'true';
     const uiTourDone = localStorage.getItem('uiTourCompleted') === 'true';
 
-    setFlow({ 
-        isStandalone: standalone, 
-        tutorialDone, 
-        settingsDone, 
-        uiTourStep: (standalone && tutorialDone && settingsDone && !uiTourDone) ? 1 : 0 
+    setFlow({
+      isStandalone: standalone,
+      tutorialDone,
+      settingsDone,
+      uiTourStep: (standalone && tutorialDone && settingsDone && !uiTourDone) ? 1 : 0
     });
   }, []);
 
@@ -76,7 +76,7 @@ const AppContent = () => {
   };
 
   if (!flow.isStandalone) return <InstallScreen onBypass={() => setFlow({ ...flow, isStandalone: true })} />;
-  
+
   if (!flow.tutorialDone) return <TutorialScreen onComplete={() => {
     localStorage.setItem('tutorialCompleted', 'true');
     setFlow({ ...flow, tutorialDone: true });
@@ -85,16 +85,16 @@ const AppContent = () => {
 
   if (showBridge) return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-8 text-center transition-colors">
-        <div className="w-20 h-20 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 rounded-3xl flex items-center justify-center mb-8 animate-bounce shadow-inner">
-            <SettingsIcon size={40} />
-        </div>
-        <h1 className="text-4xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">Almost Ready</h1>
-        <p className="text-slate-500 dark:text-slate-400 font-medium text-lg mb-10 max-w-xs leading-relaxed">
-            Now let's quickly customize your BirthTimer settings to fit your workflow.
-        </p>
-        <button onClick={() => setShowBridge(false)} className="w-full max-w-xs py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-500/20">
-            Setup Settings <ChevronRight strokeWidth={3} />
-        </button>
+      <div className="w-20 h-20 bg-indigo-100 dark:bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 rounded-3xl flex items-center justify-center mb-8 animate-bounce shadow-inner">
+        <SettingsIcon size={40} />
+      </div>
+      <h1 className="text-4xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">Almost Ready</h1>
+      <p className="text-slate-500 dark:text-slate-400 font-medium text-lg mb-10 max-w-xs leading-relaxed">
+        Now let's quickly customize your BirthTimer settings to fit your workflow.
+      </p>
+      <button onClick={() => setShowBridge(false)} className="w-full max-w-xs py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-500/20">
+        Setup Settings <ChevronRight strokeWidth={3} />
+      </button>
     </div>
   );
 
@@ -103,41 +103,38 @@ const AppContent = () => {
   const currentTab = isSettingsTour ? 'settings' : (isUiTour && flow.uiTourStep === 2 ? 'history' : activeTab);
 
   return (
-    <div className="h-[100dvh] w-full text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors bg-slate-50 dark:bg-slate-950 overflow-hidden relative">
-      
-      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col">
-        
+    <div className="min-h-[100dvh] w-full text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors bg-slate-50 dark:bg-slate-950 relative">
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(104px+env(safe-area-inset-bottom))] pt-[max(env(safe-area-inset-top),1.5rem)]">
         {currentTab === 'timer' && (
-            <div className="flex-1 flex flex-col w-full justify-center items-center pb-[100px] pt-[max(env(safe-area-inset-top),2rem)] min-h-min">
-                <MainTimerView />
-            </div>
+          <div className="flex-1 flex flex-col w-full justify-start">
+            <MainTimerView />
+          </div>
         )}
-        
+
         {currentTab === 'history' && (
-            <div className="flex-1 w-full pt-[max(env(safe-area-inset-top),2rem)] pb-[calc(110px+env(safe-area-inset-bottom))]">
-                <HistoryTab />
-            </div>
+          <div className="flex-1 w-full">
+            <HistoryTab />
+          </div>
         )}
-        
+
         {currentTab === 'settings' && (
-            <div className="flex-1 w-full pt-[max(env(safe-area-inset-top),2rem)] pb-[calc(110px+env(safe-area-inset-bottom))]">
-                <SettingsTab isWalkthrough={isSettingsTour} onCompleteWalkthrough={() => {
-                    localStorage.setItem('settingsTutorialCompleted', 'true');
-                    setFlow({ ...flow, settingsDone: true, uiTourStep: 1 });
-                    setActiveTab('timer');
-                }} />
-            </div>
+          <div className="flex-1 w-full">
+            <SettingsTab isWalkthrough={isSettingsTour} onCompleteWalkthrough={() => {
+              localStorage.setItem('settingsTutorialCompleted', 'true');
+              setFlow({ ...flow, settingsDone: true, uiTourStep: 1 });
+              setActiveTab('timer');
+            }} />
+          </div>
         )}
       </div>
 
-      <UiTour 
-        step={flow.uiTourStep} 
-        onNext={() => setFlow({...flow, uiTourStep: flow.uiTourStep + 1})} 
-        onFinish={finishUiTour} 
+      <UiTour
+        step={flow.uiTourStep}
+        onNext={() => setFlow({ ...flow, uiTourStep: flow.uiTourStep + 1 })}
+        onFinish={finishUiTour}
       />
 
-      <div className={`absolute bottom-0 inset-x-0 bg-white/90 dark:bg-slate-950/90 backdrop-blur-2xl border-t border-slate-200/50 dark:border-white/5 p-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex justify-center gap-2 sm:gap-4 z-40 ${(isSettingsTour || isUiTour) ? 'pointer-events-none' : ''}`}>
-        
+      <div className={`fixed bottom-0 inset-x-0 bg-white/90 dark:bg-slate-950/90 backdrop-blur-2xl border-t border-slate-200/50 dark:border-white/5 p-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex justify-center gap-2 sm:gap-4 z-40 ${(isSettingsTour || isUiTour) ? 'pointer-events-none' : ''}`}>
         <button onClick={() => setActiveTab('timer')} className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'timer' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}>
           <Clock className="w-[22px] h-[22px] shrink-0" strokeWidth={2.5} />
           <span className="text-[10px] sm:text-[11px] uppercase tracking-wider">Active</span>
@@ -152,7 +149,6 @@ const AppContent = () => {
           <SettingsIcon className="w-[22px] h-[22px] shrink-0" strokeWidth={2.5} />
           <span className="text-[10px] sm:text-[11px] uppercase tracking-wider">Settings</span>
         </button>
-
       </div>
     </div>
   );
