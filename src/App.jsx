@@ -15,18 +15,28 @@ import { UiTour } from './components/UiTour';
 import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
 
 const MainTimerView = () => {
-  const { bodyOutTimes, apgar5MinParams, showMilestones, isRunning, elapsed, startTime } = useAppContext();
+  const { bodyOutTimes, apgar5MinParams, showMilestones, milestones, isRunning, elapsed, startTime } = useAppContext();
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
+  const loggedCount = milestones ? Object.values(milestones).filter(Boolean).length : 0;
 
   return (
     <div
       className={`flex-1 w-full max-w-xl flex flex-col items-center px-3 sm:px-4 mx-auto relative z-20 ${
-        hasStarted ? 'justify-start gap-3 sm:gap-4' : 'justify-center gap-3 sm:gap-4 py-2'
+        hasStarted ? 'justify-start gap-3 sm:gap-4' : 'justify-start sm:justify-center gap-4 sm:gap-5 pt-3 sm:pt-0'
       }`}
     >
       {showMilestones && (
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md [&>div]:grid [&>div]:grid-cols-2 [&>div]:sm:flex [&>div]:sm:flex-wrap [&>div]:gap-2">
           <MilestoneStrip />
+        </div>
+      )}
+
+      {!hasStarted && (
+        <div className="w-full max-w-md flex items-center justify-between px-3.5 py-2 rounded-2xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800 text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
+          <span>Ready — Tap Head Out or Body Out</span>
+          <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
+            {loggedCount}/4 logged
+          </span>
         </div>
       )}
 
@@ -35,13 +45,19 @@ const MainTimerView = () => {
       </div>
 
       {!apgar5MinParams && (
-        <div className="w-full flex flex-col gap-2.5 sm:gap-3">
+        <div className="w-full flex flex-col gap-3">
           <div className="w-full grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-3">
-            <div className="col-span-1 h-[4.75rem] sm:h-[5.75rem]"><AudioToggle /></div>
-            <div className="col-span-3 sm:col-span-4 h-[4.75rem] sm:h-[5.75rem]"><BodyOutButton /></div>
+            <div className="col-span-1 h-[5.25rem] sm:h-[6rem]"><AudioToggle /></div>
+            <div className="col-span-3 sm:col-span-4 h-[5.25rem] sm:h-[6rem]"><BodyOutButton /></div>
           </div>
           {bodyOutTimes.length > 0 && <ApgarTimer />}
         </div>
+      )}
+
+      {!hasStarted && (
+        <p className="text-[11px] sm:text-xs font-semibold text-slate-400 dark:text-slate-500 text-center max-w-xs">
+          Milestones can be tapped anytime before or during delivery.
+        </p>
       )}
 
       {apgar5MinParams && <SummaryScreen />}
@@ -105,7 +121,7 @@ const AppContent = () => {
 
   return (
     <div className="min-h-[100dvh] w-full text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors bg-slate-50 dark:bg-slate-950 relative">
-      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(88px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),1rem)+1rem)]">
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(88px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),0.75rem)+0.75rem)]">
         {currentTab === 'timer' && (
           <div className="flex-1 flex flex-col w-full">
             <MainTimerView />
