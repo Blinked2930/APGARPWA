@@ -59,8 +59,9 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     setJustSaved(true);
   };
 
+  const safeManualIntervals = Array.isArray(manualAlwaysOnIntervals) ? manualAlwaysOnIntervals : [];
   const allManualSelected = ADDITIONAL_APGAR_INTERVALS.every((iv) =>
-    manualAlwaysOnIntervals.includes(iv)
+    safeManualIntervals.includes(iv)
   );
 
   const handleThresholdChange = (raw) => {
@@ -237,7 +238,6 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
             </div>
           </div>
 
-          {/* Primary Flow Selector: By Threshold vs By Manual */}
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
@@ -268,7 +268,6 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
             </button>
           </div>
 
-          {/* Threshold branch */}
           {additionalApgarMode === 'THRESHOLD' && (
             <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/70">
               <div className="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
@@ -291,7 +290,6 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
             </div>
           )}
 
-          {/* Manual branch: expands to choose which additional intervals are always on */}
           {additionalApgarMode === 'MANUAL' && (
             <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/70 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -314,7 +312,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                     type="button"
                     onClick={() => setAllManualAlwaysOnIntervals(false)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors cursor-pointer ${
-                      manualAlwaysOnIntervals.length === 0
+                      safeManualIntervals.length === 0
                         ? 'bg-slate-700 text-white dark:bg-slate-600'
                         : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
@@ -326,7 +324,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
 
               <div className="grid grid-cols-3 gap-2.5">
                 {ADDITIONAL_APGAR_INTERVALS.map((iv) => {
-                  const isAlwaysOn = manualAlwaysOnIntervals.includes(iv);
+                  const isAlwaysOn = safeManualIntervals.includes(iv);
                   return (
                     <button
                       key={iv}
