@@ -1,41 +1,58 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { ArrowDown } from 'lucide-react';
 
 const STEP_TAB_MAP = {
-  1: 'timer',    // Bottom-left icon (Active)
-  2: 'history',  // Center icon (History)
-  3: 'settings', // Bottom-right icon (Settings)
+  1: 'timer',
+  2: 'history',
+  3: 'settings',
 };
 
 export const UiTour = ({ step, onNext, onFinish }) => {
-  const [targetLeft, setTargetLeft] = useState(null);
+  const [arrowLeft, setArrowLeft] = useState(null);
+
+  const measureTarget = useCallback(() => {
+    if (!step) {
+      setArrowLeft(null);
+      return;
+    }
+    const tabKey = STEP_TAB_MAP[step];
+    const el = tabKey ? document.querySelector(`[data-tour-tab="${tabKey}"]`) : null;
+    if (!el) {
+      setArrowLeft(null);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    setArrowLeft(rect.left + rect.width / 2);
+  }, [step]);
 
   useEffect(() => {
     if (!step) {
-      setTargetLeft(null);
+      setArrowLeft(null);
       return;
     }
 
-    const updateTargetPosition = () => {
-      const tabKey = STEP_TAB_MAP[step];
-      const targetEl = tabKey ? document.querySelector(`[data-tour-tab="${tabKey}"]`) : null;
-      if (targetEl) {
-        const rect = targetEl.getBoundingClientRect();
-        setTargetLeft(rect.left + rect.width / 2);
-      } else {
-        setTargetLeft(null);
-      }
-    };
+    const rafId = requestAnimationFrame(measureTarget);
+    window.addEventListener('resize', measureTarget);
+    window.addEventListener('orientationchange', measureTarget);
 
-    updateTargetPosition();
-    window.addEventListener('resize', updateTargetPosition);
-    window.addEventListener('scroll', updateTargetPosition, true);
+    let resizeObserver;
+    const tabKey = STEP_TAB_MAP[step];
+    const targetEl = tabKey ? document.querySelector(`[data-tour-tab="${tabKey}"]`) : null;
+    if (typeof ResizeObserver !== 'undefined' && targetEl) {
+      resizeObserver = new ResizeObserver(measureTarget);
+      resizeObserver.observe(targetEl);
+      if (targetEl.parentElement) {
+        resizeObserver.observe(targetEl.parentElement);
+      }
+    }
 
     return () => {
-      window.removeEventListener('resize', updateTargetPosition);
-      window.removeEventListener('scroll', updateTargetPosition, true);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', measureTarget);
+      window.removeEventListener('orientationchange', measureTarget);
+      if (resizeObserver) resizeObserver.disconnect();
     };
-  }, [step]);
+  }, [step, measureTarget]);
 
   if (!step) return null;
 
@@ -60,13 +77,8 @@ export const UiTour = ({ step, onNext, onFinish }) => {
   const currentData = tourData[step];
   if (!currentData) return null;
 
-  const fallbackPositionClass =
-    step === 1 ? 'left-[16.66%] -translate-x-1/2' :
-    step === 3 ? 'left-[83.33%] -translate-x-1/2' :
-    'left-1/2 -translate-x-1/2';
-
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex flex-col justify-end p-4 sm:p-6 pb-28 sm:pb-32 transition-opacity duration-300">
+    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex flex-col justify-end p-4 sm:p-6 pb-36 sm:pb-40 transition-opacity duration-300">
       <div className="w-full max-w-xl mx-auto bg-white dark:bg-slate-900 p-6 rounded-[2rem] shadow-2xl animate-in slide-in-from-bottom-4">
         <h3 className="text-xl font-black mb-2 tracking-tight text-slate-900 dark:text-white">
           {currentData.title}
@@ -82,14 +94,14 @@ export const UiTour = ({ step, onNext, onFinish }) => {
         </button>
       </div>
 
-      <div className="relative w-full h-11 mt-2">
+      {arrowLeft !== null && (
         <div
-          style={targetLeft !== null ? { left: `${targetLeft}px`, transform: 'translateX(-50%)' } : undefined}
-          className={`fixed bottom-[78px] sm:bottom-[82px] text-white animate-bounce pointer-events-none ${targetLeft === null ? fallbackPositionClass : ''}`}
+          style={{ left: `${arrowLeft}px`, transform: 'translateX(-50%)' }}
+          className="fixed bottom-[104px] sm:bottom-[112px] text-white animate-bounce pointer-events-none drop-shadow"
         >
-          <ArrowDown size={34} strokeWidth={3} />
+          <ArrowDown size={36} strokeWidth={3} />
         </div>
-      </div>
+      )}
     </div>
   );
 };
