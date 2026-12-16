@@ -17,30 +17,24 @@ import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-
 const MainTimerView = () => {
   const { bodyOutTimes, apgar5MinParams, showMilestones } = useAppContext();
   return (
-    <div className="w-full max-w-2xl flex flex-col items-center px-4 mx-auto my-auto shrink-0 relative z-20">
+    <div className="w-full max-w-2xl flex flex-col items-center px-3 sm:px-4 mx-auto shrink-0 relative z-20 gap-3 sm:gap-4">
       {showMilestones && (
-        <div className="w-full mb-6">
-          <MilestoneStrip keys={['rom', 'crown']} />
+        <div className="w-full">
+          <MilestoneStrip />
         </div>
       )}
 
-      <div className="mb-6">
+      <div>
         <Stopwatch />
       </div>
 
       {!apgar5MinParams && (
-        <div className="w-full flex flex-col gap-3 sm:gap-4">
-          <div className="w-full grid grid-cols-4 sm:grid-cols-5 gap-3 sm:gap-4">
-            <div className="col-span-1 h-[5.5rem] sm:h-[6.5rem]"><AudioToggle /></div>
-            <div className="col-span-3 sm:col-span-4 h-[5.5rem] sm:h-[6.5rem]"><BodyOutButton /></div>
+        <div className="w-full flex flex-col gap-2.5 sm:gap-3">
+          <div className="w-full grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-3">
+            <div className="col-span-1 h-[5rem] sm:h-[6rem]"><AudioToggle /></div>
+            <div className="col-span-3 sm:col-span-4 h-[5rem] sm:h-[6rem]"><BodyOutButton /></div>
           </div>
           {bodyOutTimes.length > 0 && <ApgarTimer />}
-        </div>
-      )}
-
-      {showMilestones && (
-        <div className="w-full mt-6">
-          <MilestoneStrip keys={['firstCry', 'placenta']} />
         </div>
       )}
 
@@ -104,7 +98,7 @@ const AppContent = () => {
 
   return (
     <div className="min-h-[100dvh] w-full text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors bg-slate-50 dark:bg-slate-950 relative">
-      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(104px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),1.5rem)+1.75rem)]">
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),1.25rem)+1.5rem)]">
         {currentTab === 'timer' && (
           <div className="flex-1 flex flex-col w-full justify-start">
             <MainTimerView />
@@ -135,29 +129,17 @@ const AppContent = () => {
       />
 
       <div className={`fixed bottom-0 inset-x-0 bg-white/90 dark:bg-slate-950/90 backdrop-blur-2xl border-t border-slate-200/50 dark:border-white/5 p-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex justify-center gap-2 sm:gap-4 z-40 ${(isSettingsTour || isUiTour) ? 'pointer-events-none' : ''}`}>
-        <button
-          data-tour-tab="timer"
-          onClick={() => setActiveTab('timer')}
-          className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'timer' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}
-        >
+        <button onClick={() => setActiveTab('timer')} className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'timer' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}>
           <Clock className="w-[22px] h-[22px] shrink-0" strokeWidth={2.5} />
           <span className="text-[10px] sm:text-[11px] uppercase tracking-wider">Active</span>
         </button>
 
-        <button
-          data-tour-tab="history"
-          onClick={() => setActiveTab('history')}
-          className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'history' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}
-        >
+        <button onClick={() => setActiveTab('history')} className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'history' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}>
           <BookCopy className="w-[22px] h-[22px] shrink-0" strokeWidth={2.5} />
           <span className="text-[10px] sm:text-[11px] uppercase tracking-wider">History</span>
         </button>
 
-        <button
-          data-tour-tab="settings"
-          onClick={() => setActiveTab('settings')}
-          className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'settings' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}
-        >
+        <button onClick={() => setActiveTab('settings')} className={`flex-1 max-w-[150px] h-[64px] flex flex-col items-center justify-center rounded-2xl font-bold gap-1 transition-all active:scale-95 touch-manipulation ${currentTab === 'settings' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 shadow-sm border border-indigo-100 dark:border-indigo-500/20' : 'text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-900 border border-transparent'}`}>
           <SettingsIcon className="w-[22px] h-[22px] shrink-0" strokeWidth={2.5} />
           <span className="text-[10px] sm:text-[11px] uppercase tracking-wider">Settings</span>
         </button>
