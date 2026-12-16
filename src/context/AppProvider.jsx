@@ -64,16 +64,10 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  // 'THRESHOLD' or 'MANUAL'
-  const [additionalApgarMode, setAdditionalApgarMode] = useState(() => {
-    const saved = localStorage.getItem('additionalApgarMode');
-    return saved === 'MANUAL' ? 'MANUAL' : 'THRESHOLD';
-  });
-
-  // Intervals (10, 15, 20) selected to always be on when mode is 'MANUAL'
-  const [manualAlwaysOnIntervals, setManualAlwaysOnIntervals] = useState(() => {
+  // Individual additional APGAR intervals (10, 15, 20) enabled in settings
+  const [additionalApgarIntervals, setAdditionalApgarIntervals] = useState(() => {
     try {
-      const saved = localStorage.getItem('manualAlwaysOnIntervals');
+      const saved = localStorage.getItem('additionalApgarIntervals');
       if (!saved) return [];
       const parsed = JSON.parse(saved);
       return Array.isArray(parsed)
@@ -84,7 +78,13 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  // Low APGAR score threshold used when mode is 'THRESHOLD' (score < threshold starts next interval)
+  // 'ALL_TIME' or 'THRESHOLD'
+  const [additionalApgarTriggerMode, setAdditionalApgarTriggerMode] = useState(() => {
+    const saved = localStorage.getItem('additionalApgarTriggerMode');
+    return saved === 'THRESHOLD' ? 'THRESHOLD' : 'ALL_TIME';
+  });
+
+  // Custom low APGAR score threshold used when mode is 'THRESHOLD' (score < threshold triggers next interval)
   const [lowApgarThreshold, setLowApgarThreshold] = useState(() => {
     const saved = localStorage.getItem('lowApgarThreshold');
     if (saved === null || saved === '' || saved === 'null') return 7;
@@ -92,7 +92,7 @@ export const AppProvider = ({ children }) => {
     return Number.isNaN(num) ? 7 : Math.max(0, Math.min(10, Math.floor(num)));
   });
 
-  // Additional intervals (10, 15, 20) triggered by threshold or added in-session on the timer page
+  // Tracks which additional intervals (10, 15, 20) were triggered by threshold or added on-the-fly in the active timer
   const [runtimeAdditionalIntervals, setRuntimeAdditionalIntervals] = useState(() => {
     try {
       const saved = localStorage.getItem('runtimeAdditionalIntervals');
@@ -156,11 +156,11 @@ export const AppProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('robotDingEnabled', JSON.stringify(robotDingEnabled)); }, [robotDingEnabled]);
   useEffect(() => { localStorage.setItem('customApgarLabels', JSON.stringify(customApgarLabels)); }, [customApgarLabels]);
   useEffect(() => {
-    localStorage.setItem('additionalApgarMode', additionalApgarMode);
-  }, [additionalApgarMode]);
+    localStorage.setItem('additionalApgarIntervals', JSON.stringify(additionalApgarIntervals));
+  }, [additionalApgarIntervals]);
   useEffect(() => {
-    localStorage.setItem('manualAlwaysOnIntervals', JSON.stringify(manualAlwaysOnIntervals));
-  }, [manualAlwaysOnIntervals]);
+    localStorage.setItem('additionalApgarTriggerMode', additionalApgarTriggerMode);
+  }, [additionalApgarTriggerMode]);
   useEffect(() => {
     localStorage.setItem('lowApgarThreshold', String(lowApgarThreshold));
   }, [lowApgarThreshold]);
@@ -222,11 +222,12 @@ export const AppProvider = ({ children }) => {
     20: apgar20MinParams,
   }), [apgar1MinParams, apgar5MinParams, apgar10MinParams, apgar15MinParams, apgar20MinParams]);
 
+  // Which additional intervals (10, 15, 20) are actively tracked in the timer
   const activeAdditionalIntervals = useMemo(() => {
     const set = new Set(runtimeAdditionalIntervals);
 
-    if (additionalApgarMode === 'MANUAL') {
-      manualAlwaysOnIntervals.forEach((iv) => set.add(iv));
+    if (additionalApgarTriggerMode === 'ALL_TIME') {
+      additionalApgarIntervals.forEach((iv) => set.add(iv));
     }
 
     ADDITIONAL_APGAR_INTERVALS.forEach((iv) => {
@@ -234,19 +235,19 @@ export const AppProvider = ({ children }) => {
     });
 
     return ADDITIONAL_APGAR_INTERVALS.filter((iv) => set.has(iv));
-  }, [additionalApgarMode, manualAlwaysOnIntervals, runtimeAdditionalIntervals, apgarParamsByInterval]);
+  }, [additionalApgarTriggerMode, additionalApgarIntervals, runtimeAdditionalIntervals, apgarParamsByInterval]);
 
-  const toggleManualAlwaysOnInterval = (interval) => {
+  const toggleAdditionalApgarInterval = (interval) => {
     if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return;
-    setManualAlwaysOnIntervals((prev) =>
+    setAdditionalApgarIntervals((prev) =>
       prev.includes(interval)
         ? prev.filter((iv) => iv !== interval)
         : ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === interval)
     );
   };
 
-  const setAllManualAlwaysOnIntervals = (enabled) => {
-    setManualAlwaysOnIntervals(enabled ? [...ADDITIONAL_APGAR_INTERVALS] : []);
+  const setAllAdditionalApgarIntervals = (enabled) => {
+    setAdditionalApgarIntervals(enabled ? [...ADDITIONAL_APGAR_INTERVALS] : []);
   };
 
   const toggleAudioMode = () => {
@@ -357,6 +358,7 @@ export const AppProvider = ({ children }) => {
     setBodyOutTimes(prev => prev.length === 0 ? [Date.now()] : prev);
   };
 
+  // Adds a specific additional interval (10, 15, or 20) in the active timer even if not pre-enabled in Settings
   const addAdditionalApgarInterval = useCallback((interval) => {
     if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return;
     setRuntimeAdditionalIntervals((prev) =>
@@ -364,6 +366,7 @@ export const AppProvider = ({ children }) => {
     );
   }, []);
 
+  // Adds the next un-added additional interval (10 -> 15 -> 20) in the active timer
   const addNextAdditionalApgarInterval = useCallback(() => {
     const nextIv = ADDITIONAL_APGAR_INTERVALS.find((iv) => !activeAdditionalIntervals.includes(iv));
     if (nextIv) {
@@ -390,15 +393,18 @@ export const AppProvider = ({ children }) => {
 
     if (
       isCompletedScore &&
-      additionalApgarMode === 'THRESHOLD' &&
+      additionalApgarTriggerMode === 'THRESHOLD' &&
       lowApgarThreshold !== null &&
       scoreData.total < lowApgarThreshold
     ) {
-      const nextTriggered = ADDITIONAL_APGAR_INTERVALS.find(
-        (iv) => iv > interval && !activeAdditionalIntervals.includes(iv)
-      ) || ADDITIONAL_APGAR_INTERVALS.find(
-        (iv) => !activeAdditionalIntervals.includes(iv)
-      );
+      const candidatePool = additionalApgarIntervals.length > 0
+        ? additionalApgarIntervals
+        : ADDITIONAL_APGAR_INTERVALS;
+
+      const nextTriggered =
+        candidatePool.find((iv) => iv > interval && !activeAdditionalIntervals.includes(iv)) ||
+        candidatePool.find((iv) => !activeAdditionalIntervals.includes(iv)) ||
+        ADDITIONAL_APGAR_INTERVALS.find((iv) => !activeAdditionalIntervals.includes(iv));
 
       if (nextTriggered) {
         setRuntimeAdditionalIntervals((prev) =>
@@ -437,11 +443,11 @@ export const AppProvider = ({ children }) => {
       apgar15MinParams,
       apgar20MinParams,
       apgarParamsByInterval,
-      additionalApgarMode,
-      setAdditionalApgarMode,
-      manualAlwaysOnIntervals,
-      toggleManualAlwaysOnInterval,
-      setAllManualAlwaysOnIntervals,
+      additionalApgarIntervals,
+      toggleAdditionalApgarInterval,
+      setAllAdditionalApgarIntervals,
+      additionalApgarTriggerMode,
+      setAdditionalApgarTriggerMode,
       lowApgarThreshold,
       setLowApgarThreshold,
       activeAdditionalIntervals,
