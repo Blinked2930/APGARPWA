@@ -64,6 +64,9 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     safeManualIntervals.includes(iv)
   );
 
+  const isThresholdSelected = additionalApgarMode === 'THRESHOLD';
+  const isManualSelected = additionalApgarMode === 'MANUAL';
+
   const handleSelectMode = (mode) => {
     if (typeof setAdditionalApgarMode === 'function') {
       setAdditionalApgarMode(mode);
@@ -229,53 +232,98 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
           tourActive={tourStep === 3}
         />
 
-        {/* Additional APGARs: Threshold vs Manual */}
+        {/* Additional APGARs: Mutually Exclusive Either/Or Selector */}
         <div className={`relative transition-all duration-500 rounded-[1.75rem] p-5 sm:p-6 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-sm ${tourStep > 0 ? 'opacity-20 blur-sm' : ''}`}>
-          <div className="flex items-center gap-3.5 mb-4">
-            <div className="p-3 rounded-2xl shrink-0 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">
-              <Layers size={24} strokeWidth={2.5} />
-            </div>
-            <div>
-              <h3 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-slate-900 dark:text-white">
-                Additional APGARs
-              </h3>
-              <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                Choose whether extended timers start by score threshold or by manual selection.
-              </p>
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="p-3 rounded-2xl shrink-0 bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">
+                <Layers size={24} strokeWidth={2.5} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-slate-900 dark:text-white">
+                    Additional APGARs
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70">
+                    {isManualSelected ? 'Active: By Manual' : 'Active: By Threshold'}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                  Select one mode only—choosing one turns the other off.
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div
+            role="radiogroup"
+            aria-label="Additional APGAR trigger mode"
+            className="grid grid-cols-2 gap-3 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80"
+          >
             <button
               type="button"
+              role="radio"
+              aria-checked={isThresholdSelected}
               onClick={() => handleSelectMode('THRESHOLD')}
-              className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer border ${
-                additionalApgarMode === 'THRESHOLD'
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                  : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className={`py-3 px-3.5 rounded-xl text-left transition-all cursor-pointer border-2 ${
+                isThresholdSelected
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 ring-2 ring-indigo-400/40'
+                  : 'bg-white/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border-transparent opacity-70 hover:opacity-100'
               }`}
             >
-              By Threshold
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs sm:text-sm font-black">By Threshold</span>
+                <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full border ${
+                  isThresholdSelected
+                    ? 'border-white bg-white text-indigo-600'
+                    : 'border-slate-400 dark:border-slate-500 bg-transparent'
+                }`}>
+                  {isThresholdSelected && <Check size={11} strokeWidth={3.5} />}
+                </span>
+              </div>
+              <div className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${
+                isThresholdSelected ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+              }`}>
+                {isThresholdSelected ? 'Selected • Manual Off' : 'Not Selected'}
+              </div>
             </button>
 
             <button
               type="button"
+              role="radio"
+              aria-checked={isManualSelected}
               onClick={() => handleSelectMode('MANUAL')}
-              className={`py-3 px-4 rounded-2xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
-                additionalApgarMode === 'MANUAL'
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                  : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className={`py-3 px-3.5 rounded-xl text-left transition-all cursor-pointer border-2 ${
+                isManualSelected
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 ring-2 ring-indigo-400/40'
+                  : 'bg-white/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border-transparent opacity-70 hover:opacity-100'
               }`}
             >
-              <span>By Manual</span>
-              <ChevronDown
-                size={15}
-                className={`transition-transform duration-200 ${additionalApgarMode === 'MANUAL' ? 'rotate-180' : ''}`}
-              />
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs sm:text-sm font-black inline-flex items-center gap-1">
+                  <span>By Manual</span>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-200 ${isManualSelected ? 'rotate-180' : ''}`}
+                  />
+                </span>
+                <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full border ${
+                  isManualSelected
+                    ? 'border-white bg-white text-indigo-600'
+                    : 'border-slate-400 dark:border-slate-500 bg-transparent'
+                }`}>
+                  {isManualSelected && <Check size={11} strokeWidth={3.5} />}
+                </span>
+              </div>
+              <div className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${
+                isManualSelected ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+              }`}>
+                {isManualSelected ? 'Selected • Threshold Off' : 'Not Selected'}
+              </div>
             </button>
           </div>
 
-          {additionalApgarMode === 'THRESHOLD' && (
+          {isThresholdSelected && (
             <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/70">
               <div className="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
                 <div className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
@@ -297,7 +345,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
             </div>
           )}
 
-          {additionalApgarMode === 'MANUAL' && (
+          {isManualSelected && (
             <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700/70 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
