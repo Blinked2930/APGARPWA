@@ -15,9 +15,15 @@ import { UiTour } from './components/UiTour';
 import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
 
 const MainTimerView = () => {
-  const { bodyOutTimes, apgar5MinParams, showMilestones } = useAppContext();
+  const { bodyOutTimes, apgar5MinParams, showMilestones, isRunning, elapsed, startTime } = useAppContext();
+  const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
+
   return (
-    <div className="w-full max-w-2xl flex flex-col items-center px-3 sm:px-4 mx-auto shrink-0 relative z-20 gap-3 sm:gap-4">
+    <div
+      className={`flex-1 w-full max-w-2xl flex flex-col items-center px-3 sm:px-4 mx-auto relative z-20 gap-3 sm:gap-4 ${
+        hasStarted ? 'justify-start' : 'justify-center'
+      }`}
+    >
       {showMilestones && (
         <div className="w-full">
           <MilestoneStrip />
@@ -101,7 +107,7 @@ const AppContent = () => {
     <div className="min-h-[100dvh] w-full text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors bg-slate-50 dark:bg-slate-950 relative">
       <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),1.25rem)+1.5rem)]">
         {currentTab === 'timer' && (
-          <div className="flex-1 flex flex-col w-full justify-start">
+          <div className="flex-1 flex flex-col w-full">
             <MainTimerView />
           </div>
         )}
