@@ -26,6 +26,7 @@ export const MilestoneStrip = ({ keys }) => {
   const [pickingManualTime, setPickingManualTime] = useState(false);
   const [dateInput, setDateInput] = useState('');
   const [timeInput, setTimeInput] = useState('');
+  const [futureError, setFutureError] = useState('');
 
   const allButtons = [
     { id: 'rom', label: 'ROM', icon: '💧' },
@@ -42,9 +43,11 @@ export const MilestoneStrip = ({ keys }) => {
   };
 
   const seedPickerFromTs = (ts) => {
-    const { dateStr, timeStr } = splitTimestampParts(ts);
+    const clampedTs = Math.min(ts, Date.now());
+    const { dateStr, timeStr } = splitTimestampParts(clampedTs);
     setDateInput(dateStr);
     setTimeInput(timeStr);
+    setFutureError('');
   };
 
   const closeModal = () => {
@@ -52,6 +55,7 @@ export const MilestoneStrip = ({ keys }) => {
     setPickingManualTime(false);
     setDateInput('');
     setTimeInput('');
+    setFutureError('');
   };
 
   const handlePillClick = (btn) => {
@@ -59,12 +63,13 @@ export const MilestoneStrip = ({ keys }) => {
     const hasBodyOut = bodyOutTimes && bodyOutTimes.length > 0;
     const isPreBirthMilestone = btn.id === 'rom' || btn.id === 'crown';
 
+    setFutureError('');
+
     if (existingTs) {
       seedPickerFromTs(existingTs);
       setPickingManualTime(false);
       setPillModal({ isOpen: true, btn, isNewAfterBodyOut: false });
     } else if (hasBodyOut && isPreBirthMilestone) {
-      // Body Out is already recorded, so ROM/Crown must have occurred earlier — prompt immediately
       seedPickerFromTs(bodyOutTimes[0]);
       setPickingManualTime(true);
       setPillModal({ isOpen: true, btn, isNewAfterBodyOut: true });
@@ -76,7 +81,8 @@ export const MilestoneStrip = ({ keys }) => {
   const adjustMinutes = (deltaMins) => {
     const currentMs = combineTimestampParts(dateInput, timeInput);
     const base = Number.isNaN(currentMs) ? Date.now() : currentMs;
-    seedPickerFromTs(base + deltaMins * 60 * 1000);
+    const nextMs = Math.min(base + deltaMins * 60 * 1000, Date.now());
+    seedPickerFromTs(nextMs);
   };
 
   const handleSetBlank = () => {
@@ -97,11 +103,18 @@ export const MilestoneStrip = ({ keys }) => {
     e.preventDefault();
     if (!pillModal.btn) return;
     const parsed = combineTimestampParts(dateInput, timeInput);
-    if (!Number.isNaN(parsed)) {
-      setMilestoneTime(pillModal.btn.id, parsed);
-      closeModal();
+    if (Number.isNaN(parsed)) return;
+
+    if (parsed > Date.now()) {
+      setFutureError('Cannot set milestone time in the future.');
+      return;
     }
+
+    setMilestoneTime(pillModal.btn.id, parsed);
+    closeModal();
   };
+
+  const todayDateStr = splitTimestampParts(Date.now()).dateStr;
 
   return (
     <>
@@ -184,7 +197,10 @@ export const MilestoneStrip = ({ keys }) => {
 
                   <button
                     type="button"
-                    onClick={() => setPickingManualTime(true)}
+                    onClick={() => {
+                      setFutureError('');
+                      setPickingManualTime(true);
+                    }}
                     className="w-full py-3.5 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-95 touch-manipulation"
                   >
                     <CalendarClock size={18} />
@@ -222,8 +238,12 @@ export const MilestoneStrip = ({ keys }) => {
                       <input
                         id="milestone-manual-date"
                         type="date"
+                        max={todayDateStr}
                         value={dateInput}
-                        onChange={(e) => setDateInput(e.target.value)}
+                        onChange={(e) => {
+                          setDateInput(e.target.value);
+                          if (futureError) setFutureError('');
+                        }}
                         required
                         className="w-full min-w-0 max-w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
@@ -240,12 +260,21 @@ export const MilestoneStrip = ({ keys }) => {
                         id="milestone-manual-time"
                         type="time"
                         value={timeInput}
-                        onChange={(e) => setTimeInput(e.target.value)}
+                        onChange={(e) => {
+                          setTimeInput(e.target.value);
+                          if (futureError) setFutureError('');
+                        }}
                         required
                         className="w-full min-w-0 max-w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
                   </div>
+
+                  {futureError && (
+                    <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                      {futureError}
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
@@ -282,7 +311,10 @@ export const MilestoneStrip = ({ keys }) => {
                   {!pillModal.isNewAfterBodyOut ? (
                     <button
                       type="button"
-                      onClick={() => setPickingManualTime(false)}
+                      onClick={() => {
+                        setFutureError('');
+                        setPickingManualTime(false);
+                      }}
                       className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all"
                     >
                       Back to Options
