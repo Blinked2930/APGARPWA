@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, Clock, ChevronDown, ChevronUp, Activity } from "lucide-react";
 import { ApgarModal } from './ApgarModal';
 import { useAppContext } from '../context/AppProvider';
+import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
 // Extracted helper functions
 const formatDuration = (start, end) => {
@@ -100,8 +101,8 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
   );
 };
 
-const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalState, onEditScore, onFullEdit }) => {
-  const [expanded, setExpanded] = useState(isActive); 
+const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalState, onEditScore, onFullEdit, customApgarLabels }) => {
+  const [expanded, setExpanded] = useState(isActive);
 
   const dateObj = new Date(session.deliveryStartTime);
   const dateFormatted = format(dateObj, "MMM do, yyyy");
@@ -111,7 +112,7 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
   const bodyOutMs = session.bodyOutTimes && session.bodyOutTimes.length > 0 ? session.bodyOutTimes[0] : null;
   const bodyOutTime = bodyOutMs ? formatTimeWithTz(bodyOutMs, tz) : null;
   const headToBodyDuration = bodyOutMs ? formatDuration(session.deliveryStartTime, bodyOutMs) : null;
-  
+
   const m = session.milestones || {};
 
   const handleDelete = () => {
@@ -129,19 +130,34 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
   const renderScores = (params, interval) => {
     const s = params?.scores;
     const hasScores = s && !params?.skipped && Object.keys(s).length > 0;
+    const scoreRows = hasScores ? [
+      { id: 'appearance', val: s.appearance },
+      { id: 'pulse', val: s.pulse },
+      { id: 'grimace', val: s.grimace },
+      { id: 'activity', val: s.activity },
+      { id: 'respiration', val: s.respiration },
+    ] : [];
 
     return (
-      <div 
-        className="flex flex-col gap-0.5 mt-3 w-full text-[11px] text-slate-600 dark:text-slate-300 bg-white/60 dark:bg-slate-800/80 p-3 rounded-xl shadow-inner border border-slate-100 dark:border-slate-700 cursor-default" 
-        onClick={(e) => e.stopPropagation()} 
+      <div
+        className="flex flex-col gap-0.5 mt-3 w-full text-[11px] text-slate-600 dark:text-slate-300 bg-white/60 dark:bg-slate-800/80 p-3 rounded-xl shadow-inner border border-slate-100 dark:border-slate-700 cursor-default"
+        onClick={(e) => e.stopPropagation()}
       >
         {hasScores ? (
           <>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Color:</span><span className="font-black">{s.appearance ?? '-'}</span></div>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Pulse:</span><span className="font-black">{s.pulse ?? '-'}</span></div>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Grimace:</span><span className="font-black">{s.grimace ?? '-'}</span></div>
-            <div className="flex justify-between w-full border-b border-slate-100 dark:border-slate-700/50 pb-0.5"><span>Tone:</span><span className="font-black">{s.activity ?? '-'}</span></div>
-            <div className="flex justify-between w-full pt-0.5 mb-2"><span>Breathing:</span><span className="font-black">{s.respiration ?? '-'}</span></div>
+            {scoreRows.map((row, rIdx) => (
+              <div
+                key={row.id}
+                className={`flex justify-between w-full gap-2 ${
+                  rIdx < scoreRows.length - 1
+                    ? 'border-b border-slate-100 dark:border-slate-700/50 pb-0.5'
+                    : 'pt-0.5 mb-2'
+                }`}
+              >
+                <span>{getApgarCategoryLabel(row.id, customApgarLabels)}:</span>
+                <span className="font-black shrink-0">{row.val ?? '-'}</span>
+              </div>
+            ))}
           </>
         ) : (
           <div className="text-center font-bold text-slate-400 py-2 mb-1 bg-slate-100 dark:bg-slate-800 rounded-lg">No scores recorded</div>
@@ -191,10 +207,9 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
         </div>
       )}
 
-      {/* Header Row */}
       <div className="flex justify-between items-center mb-5 mt-2">
         <div className="font-black text-xl sm:text-2xl text-slate-800 dark:text-slate-100">{dateFormatted}</div>
-        
+
         {!isActive && (
           <div className="flex gap-2">
             <button onClick={() => onFullEdit(session, index)} className="p-2 sm:p-2.5 bg-slate-50 hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 dark:bg-slate-900/50 dark:hover:bg-indigo-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700" title="Edit Times">
@@ -263,7 +278,7 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
           <span className={`text-2xl sm:text-3xl font-black ${session.apgar1MinParams?.inProgress ? 'text-amber-500' : session.apgar1MinParams?.skipped ? 'text-slate-400' : 'text-violet-600 dark:text-violet-400'}`}>
             {formatScoreTitle(session.apgar1MinParams)}
           </span>
-          
+
           {!expanded && (
              <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
                <ChevronDown size={10} /> {session.apgar1MinParams?.skipped || !session.apgar1MinParams ? 'Tap to add' : 'Tap for details'}
@@ -274,7 +289,7 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
                <ChevronUp size={10} /> Close
              </span>
           )}
-          
+
           {expanded && renderScores(session.apgar1MinParams, 1)}
         </div>
 
@@ -283,7 +298,7 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
           <span className={`text-2xl sm:text-3xl font-black ${session.apgar5MinParams?.inProgress ? 'text-amber-500' : session.apgar5MinParams?.skipped ? 'text-slate-400' : 'text-sky-600 dark:text-sky-400'}`}>
             {formatScoreTitle(session.apgar5MinParams)}
           </span>
-          
+
           {!expanded && (
              <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
                <ChevronDown size={10} /> {session.apgar5MinParams?.skipped || !session.apgar5MinParams ? 'Tap to add' : 'Tap for details'}
@@ -303,24 +318,21 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
 };
 
 export const HistoryTab = () => {
-  const { deliveryStartTime, bodyOutTimes, apgar1MinParams, apgar5MinParams, milestones, recordedTimeZone } = useAppContext();
-  
+  const { deliveryStartTime, bodyOutTimes, apgar1MinParams, apgar5MinParams, milestones, recordedTimeZone, customApgarLabels } = useAppContext();
+
   const [modalState, setModalState] = useState({ isOpen: false, type: '', title: '', message: '', onConfirm: null });
   const [editApgarModal, setEditApgarModal] = useState({ isOpen: false, interval: null, session: null, index: null });
   const [fullEditModal, setFullEditModal] = useState({ isOpen: false, session: null, index: null });
 
-  // Load history purely from localStorage
   const [historyList, setHistoryList] = useState(() => {
     const saved = localStorage.getItem('localBirthHistory');
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Watch for changes to keep localStorage in sync
   useEffect(() => {
     localStorage.setItem('localBirthHistory', JSON.stringify(historyList));
   }, [historyList]);
 
-  // Construct a ghost session from the currently active variables
   const activeSession = deliveryStartTime ? {
     deliveryStartTime,
     bodyOutTimes,
@@ -385,11 +397,11 @@ export const HistoryTab = () => {
           History
         </h2>
         <div className="flex items-center gap-2 sm:gap-3">
-          
+
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full border border-transparent">
              <CheckCircle2 size={14} className="text-emerald-500" /> Device Saved
           </div>
-          
+
           {historyList.length > 0 && (
             <button
               onClick={handleDeleteAll}
@@ -461,12 +473,13 @@ export const HistoryTab = () => {
           <SessionCard
             key="active-session"
             session={activeSession}
-            isActive={true} 
+            isActive={true}
             index={-1}
             deleteSingleSession={deleteSingleSession}
             setModalState={setModalState}
             onEditScore={openHistoricalApgarEdit}
             onFullEdit={openFullEdit}
+            customApgarLabels={customApgarLabels}
           />
         </div>
       )}
@@ -488,6 +501,7 @@ export const HistoryTab = () => {
               setModalState={setModalState}
               onEditScore={openHistoricalApgarEdit}
               onFullEdit={openFullEdit}
+              customApgarLabels={customApgarLabels}
             />
           ))}
         </div>

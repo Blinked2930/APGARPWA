@@ -1,17 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useAppContext } from '../context/AppProvider';
 import { Palette, HeartPulse, SmilePlus, Activity, Wind, CheckCircle2 } from 'lucide-react';
+import { APGAR_CATEGORY_META, getApgarCategoryLabel } from '../utils/apgarLabels';
 
-const CATEGORIES = [
-  { id: 'appearance', label: 'Color', icon: <Palette className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" /> },
-  { id: 'pulse', label: 'Heart Rate', icon: <HeartPulse className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" /> },
-  { id: 'grimace', label: 'Reflex', icon: <SmilePlus className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" /> },
-  { id: 'activity', label: 'Muscle Tone', icon: <Activity className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" /> },
-  { id: 'respiration', label: 'Breathing', icon: <Wind className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" /> }
-];
+const CATEGORY_ICONS = {
+  appearance: <Palette className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" />,
+  pulse: <HeartPulse className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" />,
+  grimace: <SmilePlus className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" />,
+  activity: <Activity className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" />,
+  respiration: <Wind className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" />,
+};
 
 export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalSave }) => {
-  const { saveApgarScore, apgar1MinParams, apgar5MinParams } = useAppContext();
+  const { saveApgarScore, apgar1MinParams, apgar5MinParams, customApgarLabels } = useAppContext();
 
   const existingParams = historicalSession
     ? (interval === 1 ? historicalSession.apgar1MinParams : historicalSession.apgar5MinParams)
@@ -31,7 +32,7 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
     setScores(prev => ({ ...prev, [categoryId]: value }));
   };
 
-  const isComplete = CATEGORIES.every(c => scores[c.id] !== undefined);
+  const isComplete = APGAR_CATEGORY_META.every(c => scores[c.id] !== undefined);
   const isStarted = Object.keys(scores).length > 0;
 
   const handleSubmit = (e) => {
@@ -67,7 +68,6 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
       className="fixed inset-0 z-[100] flex flex-col justify-center items-center p-2 sm:p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-[4px] transition-all"
       onClick={handleBackdropClick}
     >
-      {/* FIX: Massively compressed padding, margins, and max-height */}
       <div
         className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-[1.5rem] shadow-2xl shadow-indigo-500/10 w-full max-w-xl mx-auto p-3 sm:p-5 border border-white/50 dark:border-slate-700 pointer-events-auto"
         onClick={(e) => e.stopPropagation()}
@@ -89,18 +89,17 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
         </div>
 
         <div className="space-y-1.5 sm:space-y-2 mb-4">
-          {CATEGORIES.map(cat => (
-            // FIX: Forced horizontal row layout so it never stacks vertically on small screens
+          {APGAR_CATEGORY_META.map(cat => (
             <div key={cat.id} className="flex flex-row items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl">
-              <div className="flex items-center gap-2">
-                <div className="bg-white dark:bg-slate-800 p-1.5 sm:p-2 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700">
-                  {cat.icon}
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="bg-white dark:bg-slate-800 p-1.5 sm:p-2 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 shrink-0">
+                  {CATEGORY_ICONS[cat.id]}
                 </div>
-                <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 w-16 sm:w-24 leading-tight">
-                  {cat.label}
+                <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 leading-tight">
+                  {getApgarCategoryLabel(cat.id, customApgarLabels)}
                 </span>
               </div>
-              <div className="flex gap-1.5 sm:gap-2 w-[55%] sm:w-[60%]">
+              <div className="flex gap-1.5 sm:gap-2 w-[50%] sm:w-[55%] shrink-0">
                 {[0, 1, 2].map(val => {
                   const isSelected = scores[cat.id] === val;
                   return (
