@@ -12,7 +12,7 @@ const CATEGORY_ICONS = {
 };
 
 export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalSave }) => {
-  const { saveApgarScore, apgar1MinParams, apgar5MinParams, apgarWordingStyle } = useAppContext();
+  const { saveApgarScore, apgar1MinParams, apgar5MinParams, customApgarLabels } = useAppContext();
 
   const existingParams = historicalSession
     ? (interval === 1 ? historicalSession.apgar1MinParams : historicalSession.apgar5MinParams)
@@ -96,7 +96,7 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
                   {CATEGORY_ICONS[cat.id]}
                 </div>
                 <span className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 leading-tight">
-                  {getApgarCategoryLabel(cat.id, apgarWordingStyle)}
+                  {getApgarCategoryLabel(cat.id, customApgarLabels)}
                 </span>
               </div>
               <div className="flex gap-1.5 sm:gap-2 w-[50%] sm:w-[55%] shrink-0">
