@@ -32,6 +32,7 @@ export const UiTour = ({ step, onNext, onFinish }) => {
     }
 
     const rafId = requestAnimationFrame(measureTarget);
+    const timeoutId = setTimeout(measureTarget, 60);
     window.addEventListener('resize', measureTarget);
     window.addEventListener('orientationchange', measureTarget);
 
@@ -48,6 +49,7 @@ export const UiTour = ({ step, onNext, onFinish }) => {
 
     return () => {
       cancelAnimationFrame(rafId);
+      clearTimeout(timeoutId);
       window.removeEventListener('resize', measureTarget);
       window.removeEventListener('orientationchange', measureTarget);
       if (resizeObserver) resizeObserver.disconnect();
@@ -78,7 +80,7 @@ export const UiTour = ({ step, onNext, onFinish }) => {
   if (!currentData) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex flex-col justify-end p-4 sm:p-6 pb-36 sm:pb-40 transition-opacity duration-300">
+    <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex flex-col justify-end p-4 sm:p-6 pb-44 sm:pb-52 transition-opacity duration-300">
       <div className="w-full max-w-xl mx-auto bg-white dark:bg-slate-900 p-6 rounded-[2rem] shadow-2xl animate-in slide-in-from-bottom-4">
         <h3 className="text-xl font-black mb-2 tracking-tight text-slate-900 dark:text-white">
           {currentData.title}
@@ -97,9 +99,9 @@ export const UiTour = ({ step, onNext, onFinish }) => {
       {arrowLeft !== null && (
         <div
           style={{ left: `${arrowLeft}px`, transform: 'translateX(-50%)' }}
-          className="fixed bottom-[104px] sm:bottom-[112px] text-white animate-bounce pointer-events-none drop-shadow"
+          className="fixed bottom-[100px] sm:bottom-[108px] text-white pointer-events-none drop-shadow"
         >
-          <ArrowDown size={36} strokeWidth={3} />
+          <ArrowDown size={36} strokeWidth={3} className="animate-bounce" />
         </div>
       )}
     </div>
