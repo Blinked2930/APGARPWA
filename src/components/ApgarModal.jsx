@@ -24,8 +24,13 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
   const [canClose, setCanClose] = useState(false);
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const timer = setTimeout(() => setCanClose(true), 200);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = prevOverflow || '';
+    };
   }, []);
 
   const handleScore = (categoryId, value) => {
@@ -65,11 +70,11 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col justify-center items-center p-2 sm:p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-[4px] transition-all"
+      className="fixed inset-0 z-[100] flex flex-col justify-center items-center p-2 sm:p-4 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-[4px] overflow-y-auto transition-all"
       onClick={handleBackdropClick}
     >
       <div
-        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-[1.5rem] shadow-2xl shadow-indigo-500/10 w-full max-w-xl mx-auto p-3 sm:p-5 border border-white/50 dark:border-slate-700 pointer-events-auto"
+        className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-[1.5rem] shadow-2xl shadow-indigo-500/10 w-full max-w-xl mx-auto my-auto p-3 sm:p-5 border border-white/50 dark:border-slate-700 pointer-events-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-100 dark:border-slate-800/50">
