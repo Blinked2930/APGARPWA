@@ -143,7 +143,7 @@ export const MilestoneStrip = ({ keys }) => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto overflow-hidden"
+            className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto"
           >
             <div className="flex flex-col items-center text-center gap-3">
               <div className="bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 p-3.5 rounded-full text-indigo-600 dark:text-indigo-400">
@@ -220,8 +220,8 @@ export const MilestoneStrip = ({ keys }) => {
                 </div>
               ) : (
                 <form onSubmit={handleSaveManualTime} className="w-full mt-1 space-y-3 text-left">
-                  <div className="grid grid-cols-2 gap-2 w-full">
-                    <div className="min-w-0">
+                  <div className="flex flex-col sm:grid sm:grid-cols-2 gap-3 sm:gap-2 w-full">
+                    <div className="w-full min-w-0">
                       <label
                         htmlFor="milestone-manual-date"
                         className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
@@ -238,11 +238,11 @@ export const MilestoneStrip = ({ keys }) => {
                           if (futureError) setFutureError('');
                         }}
                         required
-                        className="w-full min-w-0 max-w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="block w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold leading-normal text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
 
-                    <div className="min-w-0">
+                    <div className="w-full min-w-0">
                       <label
                         htmlFor="milestone-manual-time"
                         className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
@@ -258,7 +258,7 @@ export const MilestoneStrip = ({ keys }) => {
                           if (futureError) setFutureError('');
                         }}
                         required
-                        className="w-full min-w-0 max-w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="block w-full min-w-0 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold leading-normal text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
                   </div>
