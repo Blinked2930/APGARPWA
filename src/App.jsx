@@ -20,7 +20,7 @@ const MainTimerView = () => {
     apgar5MinParams,
     activeAdditionalIntervals,
     ADDITIONAL_APGAR_INTERVALS,
-    startNextAdditionalApgarTimer,
+    addNextAdditionalApgarInterval,
     showMilestones,
     isRunning,
     elapsed,
@@ -28,7 +28,9 @@ const MainTimerView = () => {
   } = useAppContext();
 
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
-  const canStartMoreExtended = activeAdditionalIntervals.length < ADDITIONAL_APGAR_INTERVALS.length;
+  const unaddedAdditional = ADDITIONAL_APGAR_INTERVALS.filter(
+    (iv) => !activeAdditionalIntervals.includes(iv)
+  );
 
   return (
     <div
@@ -58,15 +60,15 @@ const MainTimerView = () => {
 
       {apgar5MinParams && (
         <div className="w-full flex flex-col gap-3">
-          {canStartMoreExtended && (
+          {unaddedAdditional.length > 0 && (
             <div className="flex justify-center">
               <button
                 type="button"
-                onClick={() => startNextAdditionalApgarTimer(false)}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider transition-all active:scale-95 touch-manipulation shadow-md shadow-indigo-500/20 cursor-pointer"
+                onClick={addNextAdditionalApgarInterval}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700/80 font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation cursor-pointer"
               >
-                <Plus size={16} strokeWidth={3} />
-                <span>Start Additional APGAR</span>
+                <Plus size={15} strokeWidth={3} />
+                <span>Add {unaddedAdditional[0]}-Min APGAR</span>
               </button>
             </div>
           )}

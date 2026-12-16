@@ -64,10 +64,10 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  // User-configured additional APGAR times (only 10, 15, 20 are configurable; 1 and 5 are always fixed)
-  const [configuredAdditionalIntervals, setConfiguredAdditionalIntervals] = useState(() => {
+  // Individual additional APGAR intervals (10, 15, 20) enabled in settings
+  const [additionalApgarIntervals, setAdditionalApgarIntervals] = useState(() => {
     try {
-      const saved = localStorage.getItem('configuredAdditionalIntervals');
+      const saved = localStorage.getItem('additionalApgarIntervals');
       if (!saved) return [];
       const parsed = JSON.parse(saved);
       return Array.isArray(parsed)
@@ -78,26 +78,32 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  // Intervals actively running/unlocked during the current birth session (e.g. from low APGAR threshold or "+ Additional APGAR")
-  const [sessionAdditionalIntervals, setSessionAdditionalIntervals] = useState(() => {
-    try {
-      const saved = localStorage.getItem('sessionAdditionalIntervals');
-      if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      return Array.isArray(parsed)
-        ? ADDITIONAL_APGAR_INTERVALS.filter((iv) => parsed.includes(iv))
-        : [];
-    } catch {
-      return [];
-    }
+  // 'ALL_TIME' or 'THRESHOLD'
+  const [additionalApgarTriggerMode, setAdditionalApgarTriggerMode] = useState(() => {
+    const saved = localStorage.getItem('additionalApgarTriggerMode');
+    return saved === 'THRESHOLD' ? 'THRESHOLD' : 'ALL_TIME';
   });
 
-  // Custom low APGAR score threshold: if a completed score is strictly below (<) this number, start the next extended timer
+  // Custom low APGAR score threshold used when mode is 'THRESHOLD' (score < threshold triggers next interval)
   const [lowApgarThreshold, setLowApgarThreshold] = useState(() => {
     const saved = localStorage.getItem('lowApgarThreshold');
-    if (saved === null || saved === '' || saved === 'null') return null;
+    if (saved === null || saved === '' || saved === 'null') return 7;
     const num = Number(saved);
-    return Number.isNaN(num) ? null : Math.max(0, Math.min(10, Math.floor(num)));
+    return Number.isNaN(num) ? 7 : Math.max(0, Math.min(10, Math.floor(num)));
+  });
+
+  // Tracks which additional intervals (10, 15, 20) were triggered by threshold or added on-the-fly in the active timer
+  const [runtimeAdditionalIntervals, setRuntimeAdditionalIntervals] = useState(() => {
+    try {
+      const saved = localStorage.getItem('runtimeAdditionalIntervals');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? ADDITIONAL_APGAR_INTERVALS.filter((iv) => parsed.includes(iv))
+        : [];
+    } catch {
+      return [];
+    }
   });
 
   const [milestones, setMilestones] = useState(() => {
@@ -150,14 +156,17 @@ export const AppProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('robotDingEnabled', JSON.stringify(robotDingEnabled)); }, [robotDingEnabled]);
   useEffect(() => { localStorage.setItem('customApgarLabels', JSON.stringify(customApgarLabels)); }, [customApgarLabels]);
   useEffect(() => {
-    localStorage.setItem('configuredAdditionalIntervals', JSON.stringify(configuredAdditionalIntervals));
-  }, [configuredAdditionalIntervals]);
+    localStorage.setItem('additionalApgarIntervals', JSON.stringify(additionalApgarIntervals));
+  }, [additionalApgarIntervals]);
   useEffect(() => {
-    localStorage.setItem('sessionAdditionalIntervals', JSON.stringify(sessionAdditionalIntervals));
-  }, [sessionAdditionalIntervals]);
+    localStorage.setItem('additionalApgarTriggerMode', additionalApgarTriggerMode);
+  }, [additionalApgarTriggerMode]);
   useEffect(() => {
-    localStorage.setItem('lowApgarThreshold', lowApgarThreshold === null ? 'null' : String(lowApgarThreshold));
+    localStorage.setItem('lowApgarThreshold', String(lowApgarThreshold));
   }, [lowApgarThreshold]);
+  useEffect(() => {
+    localStorage.setItem('runtimeAdditionalIntervals', JSON.stringify(runtimeAdditionalIntervals));
+  }, [runtimeAdditionalIntervals]);
 
   useEffect(() => {
     localStorage.setItem('birthMilestones', JSON.stringify(milestones));
@@ -213,25 +222,32 @@ export const AppProvider = ({ children }) => {
     20: apgar20MinParams,
   }), [apgar1MinParams, apgar5MinParams, apgar10MinParams, apgar15MinParams, apgar20MinParams]);
 
-  // Additional intervals active for the current session: configured in settings + triggered/added in session + any already recorded
+  // Which additional intervals (10, 15, 20) are actively tracked in the timer
   const activeAdditionalIntervals = useMemo(() => {
-    const merged = new Set([
-      ...configuredAdditionalIntervals,
-      ...sessionAdditionalIntervals,
-    ]);
-    ADDITIONAL_APGAR_INTERVALS.forEach((iv) => {
-      if (apgarParamsByInterval[iv]) merged.add(iv);
-    });
-    return ADDITIONAL_APGAR_INTERVALS.filter((iv) => merged.has(iv));
-  }, [configuredAdditionalIntervals, sessionAdditionalIntervals, apgarParamsByInterval]);
+    const set = new Set(runtimeAdditionalIntervals);
 
-  const toggleConfiguredAdditionalInterval = (interval) => {
-    if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return; // 1m and 5m cannot be removed/toggled off
-    setConfiguredAdditionalIntervals((prev) =>
+    if (additionalApgarTriggerMode === 'ALL_TIME') {
+      additionalApgarIntervals.forEach((iv) => set.add(iv));
+    }
+
+    ADDITIONAL_APGAR_INTERVALS.forEach((iv) => {
+      if (apgarParamsByInterval[iv]) set.add(iv);
+    });
+
+    return ADDITIONAL_APGAR_INTERVALS.filter((iv) => set.has(iv));
+  }, [additionalApgarTriggerMode, additionalApgarIntervals, runtimeAdditionalIntervals, apgarParamsByInterval]);
+
+  const toggleAdditionalApgarInterval = (interval) => {
+    if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return;
+    setAdditionalApgarIntervals((prev) =>
       prev.includes(interval)
-        ? prev.filter((item) => item !== interval)
+        ? prev.filter((iv) => iv !== interval)
         : ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === interval)
     );
+  };
+
+  const setAllAdditionalApgarIntervals = (enabled) => {
+    setAdditionalApgarIntervals(enabled ? [...ADDITIONAL_APGAR_INTERVALS] : []);
   };
 
   const toggleAudioMode = () => {
@@ -321,7 +337,7 @@ export const AppProvider = ({ children }) => {
     setApgar10MinParams(null);
     setApgar15MinParams(null);
     setApgar20MinParams(null);
-    setSessionAdditionalIntervals([]);
+    setRuntimeAdditionalIntervals([]);
 
     localStorage.removeItem('deliveryStartTime');
     localStorage.removeItem('recordedTimeZone');
@@ -331,7 +347,7 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem('apgar10MinParams');
     localStorage.removeItem('apgar15MinParams');
     localStorage.removeItem('apgar20MinParams');
-    localStorage.removeItem('sessionAdditionalIntervals');
+    localStorage.removeItem('runtimeAdditionalIntervals');
   };
 
   const markBodyOut = () => {
@@ -342,25 +358,25 @@ export const AppProvider = ({ children }) => {
     setBodyOutTimes(prev => prev.length === 0 ? [Date.now()] : prev);
   };
 
-  // Starts/activates the next sequential additional APGAR interval (10 -> 15 -> 20) without closing the session
-  const startNextAdditionalApgarTimer = useCallback((openModalAfter = false) => {
-    const nextInterval = ADDITIONAL_APGAR_INTERVALS.find(
-      (iv) => !activeAdditionalIntervals.includes(iv) && !apgarParamsByInterval[iv]
-    ) || ADDITIONAL_APGAR_INTERVALS.find(
-      (iv) => !activeAdditionalIntervals.includes(iv)
+  // Adds a specific additional interval (10, 15, or 20) in the active timer even if not pre-enabled in Settings
+  const addAdditionalApgarInterval = useCallback((interval) => {
+    if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return;
+    setRuntimeAdditionalIntervals((prev) =>
+      ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === interval)
     );
+  }, []);
 
-    if (nextInterval) {
-      setSessionAdditionalIntervals((prev) =>
-        ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === nextInterval)
+  // Adds the next un-added additional interval (10 -> 15 -> 20) in the active timer
+  const addNextAdditionalApgarInterval = useCallback(() => {
+    const nextIv = ADDITIONAL_APGAR_INTERVALS.find((iv) => !activeAdditionalIntervals.includes(iv));
+    if (nextIv) {
+      setRuntimeAdditionalIntervals((prev) =>
+        ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === nextIv)
       );
-      if (openModalAfter) {
-        setManualModal(nextInterval);
-      }
-      return nextInterval;
+      return nextIv;
     }
     return null;
-  }, [activeAdditionalIntervals, apgarParamsByInterval]);
+  }, [activeAdditionalIntervals]);
 
   const saveApgarScore = (interval, scoreData) => {
     if (interval === 1) setApgar1MinParams(scoreData);
@@ -369,23 +385,30 @@ export const AppProvider = ({ children }) => {
     else if (interval === 15) setApgar15MinParams(scoreData);
     else if (interval === 20) setApgar20MinParams(scoreData);
 
-    // If score is completed and strictly below the custom threshold, start the next extended timer (10/15/20m)
     const isCompletedScore =
       scoreData &&
       !scoreData.skipped &&
       !scoreData.inProgress &&
       typeof scoreData.total === 'number';
 
-    if (isCompletedScore && lowApgarThreshold !== null && scoreData.total < lowApgarThreshold) {
-      const nextExtended = ADDITIONAL_APGAR_INTERVALS.find(
-        (iv) => iv > interval && !activeAdditionalIntervals.includes(iv)
-      ) || ADDITIONAL_APGAR_INTERVALS.find(
-        (iv) => !activeAdditionalIntervals.includes(iv)
-      );
+    if (
+      isCompletedScore &&
+      additionalApgarTriggerMode === 'THRESHOLD' &&
+      lowApgarThreshold !== null &&
+      scoreData.total < lowApgarThreshold
+    ) {
+      const candidatePool = additionalApgarIntervals.length > 0
+        ? additionalApgarIntervals
+        : ADDITIONAL_APGAR_INTERVALS;
 
-      if (nextExtended) {
-        setSessionAdditionalIntervals((prev) =>
-          ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === nextExtended)
+      const nextTriggered =
+        candidatePool.find((iv) => iv > interval && !activeAdditionalIntervals.includes(iv)) ||
+        candidatePool.find((iv) => !activeAdditionalIntervals.includes(iv)) ||
+        ADDITIONAL_APGAR_INTERVALS.find((iv) => !activeAdditionalIntervals.includes(iv));
+
+      if (nextTriggered) {
+        setRuntimeAdditionalIntervals((prev) =>
+          ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === nextTriggered)
         );
       }
     }
@@ -393,16 +416,9 @@ export const AppProvider = ({ children }) => {
 
   const openApgarModal = (interval) => {
     if (ADDITIONAL_APGAR_INTERVALS.includes(interval)) {
-      setSessionAdditionalIntervals((prev) =>
-        ADDITIONAL_APGAR_INTERVALS.filter((iv) => prev.includes(iv) || iv === interval)
-      );
+      addAdditionalApgarInterval(interval);
     }
     setManualModal(interval);
-  };
-
-  const openAllApgarsModal = () => {
-    const intervalsToOpen = [1, 5, ...activeAdditionalIntervals];
-    setManualModal(intervalsToOpen);
   };
 
   const closeManualModal = () => setManualModal(null);
@@ -427,12 +443,16 @@ export const AppProvider = ({ children }) => {
       apgar15MinParams,
       apgar20MinParams,
       apgarParamsByInterval,
-      configuredAdditionalIntervals,
-      toggleConfiguredAdditionalInterval,
-      activeAdditionalIntervals,
-      startNextAdditionalApgarTimer,
+      additionalApgarIntervals,
+      toggleAdditionalApgarInterval,
+      setAllAdditionalApgarIntervals,
+      additionalApgarTriggerMode,
+      setAdditionalApgarTriggerMode,
       lowApgarThreshold,
       setLowApgarThreshold,
+      activeAdditionalIntervals,
+      addAdditionalApgarInterval,
+      addNextAdditionalApgarInterval,
       audioMode,
       milestones,
       visualFlash,
@@ -459,7 +479,6 @@ export const AppProvider = ({ children }) => {
       manualModal,
       setManualModal,
       openApgarModal,
-      openAllApgarsModal,
       closeManualModal
     }}>
       {children}

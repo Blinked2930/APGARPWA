@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppContext } from '../context/AppProvider';
-import { Zap, Smartphone, Settings as SettingsIcon, CheckSquare, Bot, AlertTriangle, Type, RotateCcw, Save, Check, Layers, Lock, BellRing } from 'lucide-react';
+import { Zap, Smartphone, Settings as SettingsIcon, CheckSquare, Bot, AlertTriangle, Type, RotateCcw, Save, Check, Layers, Lock } from 'lucide-react';
 import { APGAR_CATEGORY_META } from '../utils/apgarLabels';
 
 export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
@@ -18,10 +18,11 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     resetApgarLabels,
     CORE_APGAR_INTERVALS,
     ADDITIONAL_APGAR_INTERVALS,
-    configuredAdditionalIntervals,
-    toggleConfiguredAdditionalInterval,
-    openApgarModal,
-    openAllApgarsModal,
+    additionalApgarIntervals,
+    toggleAdditionalApgarInterval,
+    setAllAdditionalApgarIntervals,
+    additionalApgarTriggerMode,
+    setAdditionalApgarTriggerMode,
     lowApgarThreshold,
     setLowApgarThreshold,
   } = useAppContext();
@@ -59,12 +60,16 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     setJustSaved(true);
   };
 
-  const handleThresholdInput = (rawValue) => {
-    if (rawValue === '') {
-      setLowApgarThreshold(null);
+  const allAdditionalEnabled = ADDITIONAL_APGAR_INTERVALS.every((iv) =>
+    additionalApgarIntervals.includes(iv)
+  );
+
+  const handleThresholdChange = (raw) => {
+    if (raw === '') {
+      setLowApgarThreshold(0);
       return;
     }
-    const parsed = Number(rawValue);
+    const parsed = Number(raw);
     if (Number.isNaN(parsed)) return;
     setLowApgarThreshold(Math.max(0, Math.min(10, Math.floor(parsed))));
   };
@@ -217,7 +222,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
           tourActive={tourStep === 3}
         />
 
-        {/* Additional APGAR Intervals (10/15/20m) & Custom Low-Score Trigger */}
+        {/* Simple Additional APGAR Configuration */}
         <div className={`relative transition-all duration-500 rounded-[1.75rem] p-5 sm:p-6 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 shadow-sm ${tourStep > 0 ? 'opacity-20 blur-sm' : ''}`}>
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex items-center gap-3.5 min-w-0">
@@ -226,135 +231,131 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
               </div>
               <div className="min-w-0">
                 <h3 className="text-lg sm:text-xl font-black tracking-tight leading-snug text-slate-900 dark:text-white">
-                  Additional APGAR Times
+                  Additional APGARs
                 </h3>
                 <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                  1m and 5m APGARs are always locked in. Choose which additional intervals (10, 15, 20m) to include.
+                  1m and 5m are always on. Toggle 10m, 15m, and 20m individually or all at once.
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={openAllApgarsModal}
-              className="shrink-0 px-3.5 py-2.5 rounded-xl text-xs font-black bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-all active:scale-95 cursor-pointer"
-            >
-              Open All
-            </button>
-          </div>
-
-          {/* Core 1m & 5m (Locked) + Additional 10m, 15m, 20m (Toggleable) */}
-          <div className="space-y-3 mb-5">
-            <div>
-              <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                Core Intervals (Fixed)
-              </span>
-              <div className="grid grid-cols-2 gap-2.5">
-                {CORE_APGAR_INTERVALS.map((iv) => (
-                  <button
-                    key={iv}
-                    type="button"
-                    onClick={() => openApgarModal(iv)}
-                    className="flex items-center justify-between px-4 py-3 rounded-2xl text-xs sm:text-sm font-black bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 hover:bg-indigo-100/70 transition-colors cursor-pointer"
-                  >
-                    <span>{iv}-Min APGAR</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-indigo-500 dark:text-indigo-400">
-                      <Lock size={12} /> Required
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <span className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                Additional Intervals (Tap to Enable / Disable)
-              </span>
-              <div className="grid grid-cols-3 gap-2.5">
-                {ADDITIONAL_APGAR_INTERVALS.map((iv) => {
-                  const isEnabled = configuredAdditionalIntervals.includes(iv);
-                  return (
-                    <div
-                      key={iv}
-                      className={`flex flex-col rounded-2xl border transition-all overflow-hidden ${
-                        isEnabled
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleConfiguredAdditionalInterval(iv)}
-                        className="px-3 py-3 text-center cursor-pointer active:scale-95 transition-transform"
-                      >
-                        <div className="text-sm font-black">{iv}m APGAR</div>
-                        <div className={`text-[10px] font-extrabold uppercase tracking-wider mt-0.5 ${
-                          isEnabled ? 'text-indigo-100' : 'text-slate-400'
-                        }`}>
-                          {isEnabled ? 'Enabled' : 'Off'}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openApgarModal(iv)}
-                        className={`py-1.5 text-[10px] font-extrabold uppercase tracking-wider border-t cursor-pointer transition-colors ${
-                          isEnabled
-                            ? 'bg-indigo-700/60 hover:bg-indigo-700 border-indigo-500/40 text-indigo-50'
-                            : 'bg-slate-100/80 hover:bg-slate-200/80 dark:bg-slate-800/70 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        Score Now
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAllAdditionalApgarIntervals(true)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-black transition-colors cursor-pointer ${
+                  allAdditionalEnabled
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                All On
+              </button>
+              <button
+                type="button"
+                onClick={() => setAllAdditionalApgarIntervals(false)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-black transition-colors cursor-pointer ${
+                  additionalApgarIntervals.length === 0
+                    ? 'bg-slate-700 text-white dark:bg-slate-600'
+                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                All Off
+              </button>
             </div>
           </div>
 
-          {/* Custom Low APGAR Threshold -> Starts Next Extended Timer */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-700/70">
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <div>
-                <label
-                  htmlFor="low-apgar-threshold-input"
-                  className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300"
-                >
-                  <BellRing size={14} className="text-indigo-500" />
-                  <span>Low APGAR Score Threshold</span>
-                </label>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                  When a completed score is below this number, automatically starts the next extended APGAR timer (10m, 15m, or 20m) without finishing the session.
-                </p>
+          {/* Core 1m & 5m Locked Pills */}
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            {CORE_APGAR_INTERVALS.map((iv) => (
+              <div
+                key={iv}
+                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100/90 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 text-xs font-black"
+              >
+                <span>{iv}-Min APGAR</span>
+                <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider">
+                  <Lock size={11} /> Always On
+                </span>
               </div>
-              {lowApgarThreshold !== null && (
+            ))}
+          </div>
+
+          {/* Individual Additional 10m, 15m, 20m Toggles */}
+          <div className="grid grid-cols-3 gap-2 mb-5">
+            {ADDITIONAL_APGAR_INTERVALS.map((iv) => {
+              const isOn = additionalApgarIntervals.includes(iv);
+              return (
                 <button
+                  key={iv}
                   type="button"
-                  onClick={() => setLowApgarThreshold(null)}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                  onClick={() => toggleAdditionalApgarInterval(iv)}
+                  className={`py-3 px-3 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer border active:scale-95 ${
+                    isOn
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                      : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
                 >
-                  Clear
+                  <div>{iv}-Min</div>
+                  <div className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                    isOn ? 'text-indigo-100' : 'text-slate-400'
+                  }`}>
+                    {isOn ? 'On' : 'Off'}
+                  </div>
                 </button>
-              )}
+              );
+            })}
+          </div>
+
+          {/* When Additional APGARs Run: All The Time vs By Threshold */}
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-700/70 space-y-3">
+            <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              When Additional APGARs Run
+            </span>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setAdditionalApgarTriggerMode('ALL_TIME')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                  additionalApgarTriggerMode === 'ALL_TIME'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                All The Time
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdditionalApgarTriggerMode('THRESHOLD')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                  additionalApgarTriggerMode === 'THRESHOLD'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                By Threshold
+              </button>
             </div>
 
-            <div className="flex items-center gap-3 mt-3">
-              <span className="text-xs font-black text-slate-500 dark:text-slate-400">Start next timer if score &lt;</span>
-              <input
-                id="low-apgar-threshold-input"
-                type="number"
-                min={0}
-                max={10}
-                step={1}
-                value={lowApgarThreshold === null ? '' : lowApgarThreshold}
-                placeholder="Off"
-                onChange={(e) => handleThresholdInput(e.target.value)}
-                className="w-24 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-black text-center text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-              <span className="text-xs font-bold text-slate-400">
-                {lowApgarThreshold === null ? 'Disabled' : `(out of 10)`}
-              </span>
-            </div>
+            {additionalApgarTriggerMode === 'THRESHOLD' && (
+              <div className="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80">
+                <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  Start next APGAR timer if score is below:
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    step={1}
+                    value={lowApgarThreshold ?? 7}
+                    onChange={(e) => handleThresholdChange(e.target.value)}
+                    className="w-16 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-2.5 py-1.5 text-sm font-black text-center text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <span className="text-xs font-bold text-slate-400">/ 10</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
