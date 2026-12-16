@@ -222,7 +222,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                                     ) : null}
                                 </div>
                                 <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                                    Defaults to Heart Rate, Respiratory Effort, Reflex Stimulation, Muscle Tone, and Color. Leave a field blank to use its default.
+                                    Leave a field blank to use its default.
                                 </p>
                             </div>
                         </div>
