@@ -20,25 +20,25 @@ const MainTimerView = () => {
 
   return (
     <div
-      className={`flex-1 w-full max-w-2xl flex flex-col items-center px-3 sm:px-4 mx-auto relative z-20 gap-3 sm:gap-4 ${
-        hasStarted ? 'justify-start' : 'justify-center'
+      className={`flex-1 w-full max-w-xl flex flex-col items-center px-3 sm:px-4 mx-auto relative z-20 ${
+        hasStarted ? 'justify-start gap-3 sm:gap-4' : 'justify-center gap-3 sm:gap-4 py-2'
       }`}
     >
       {showMilestones && (
-        <div className="w-full">
+        <div className="w-full max-w-md">
           <MilestoneStrip />
         </div>
       )}
 
-      <div>
+      <div className="my-0.5">
         <Stopwatch />
       </div>
 
       {!apgar5MinParams && (
         <div className="w-full flex flex-col gap-2.5 sm:gap-3">
           <div className="w-full grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-3">
-            <div className="col-span-1 h-[5rem] sm:h-[6rem]"><AudioToggle /></div>
-            <div className="col-span-3 sm:col-span-4 h-[5rem] sm:h-[6rem]"><BodyOutButton /></div>
+            <div className="col-span-1 h-[4.75rem] sm:h-[5.75rem]"><AudioToggle /></div>
+            <div className="col-span-3 sm:col-span-4 h-[4.75rem] sm:h-[5.75rem]"><BodyOutButton /></div>
           </div>
           {bodyOutTimes.length > 0 && <ApgarTimer />}
         </div>
@@ -105,7 +105,7 @@ const AppContent = () => {
 
   return (
     <div className="min-h-[100dvh] w-full text-slate-900 dark:text-slate-100 font-sans flex flex-col transition-colors bg-slate-50 dark:bg-slate-950 relative">
-      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),1.25rem)+1.5rem)]">
+      <div className="flex-1 w-full overflow-y-auto overflow-x-hidden z-10 relative flex flex-col pb-[calc(88px+env(safe-area-inset-bottom))] pt-[calc(max(env(safe-area-inset-top),1rem)+1rem)]">
         {currentTab === 'timer' && (
           <div className="flex-1 flex flex-col w-full">
             <MainTimerView />
