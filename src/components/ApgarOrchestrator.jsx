@@ -3,8 +3,17 @@ import { useAppContext } from '../context/AppProvider';
 import { ApgarModal } from './ApgarModal';
 
 export const ApgarOrchestrator = () => {
-  const { bodyOutTimes, apgar1MinParams, apgar5MinParams, manualModal, closeManualModal, APGAR_CONFIG } = useAppContext();
-  const [currentModal, setCurrentModal] = useState(null); // 1 or 5
+  const {
+    bodyOutTimes,
+    apgarParamsByInterval,
+    activeExtendedIntervals,
+    manualModal,
+    setManualModal,
+    closeManualModal,
+    APGAR_CONFIG
+  } = useAppContext();
+
+  const [currentModal, setCurrentModal] = useState(null);
   const promptedIntervals = useRef(new Set());
 
   useEffect(() => {
@@ -14,54 +23,80 @@ export const ApgarOrchestrator = () => {
       return;
     }
 
-    if (apgar1MinParams) {
-      promptedIntervals.current.add(1);
-    }
-    if (apgar5MinParams) {
-      promptedIntervals.current.add(5);
-    }
+    [1, 5, ...activeExtendedIntervals].forEach((iv) => {
+      if (apgarParamsByInterval[iv]) {
+        promptedIntervals.current.add(iv);
+      }
+    });
 
     const firstBodyOut = bodyOutTimes[0];
 
     const checkIntervals = () => {
       const elapsed = Date.now() - firstBodyOut;
+      const intervalsToCheck = [
+        ...activeExtendedIntervals
+          .slice()
+          .reverse()
+          .map((iv) => ({
+            iv,
+            ms: iv === 10 ? APGAR_CONFIG.INTERVAL_3 : iv === 15 ? APGAR_CONFIG.INTERVAL_4 : APGAR_CONFIG.INTERVAL_5,
+          })),
+        { iv: 5, ms: APGAR_CONFIG.INTERVAL_2 },
+        { iv: 1, ms: APGAR_CONFIG.INTERVAL_1 },
+      ];
 
-      if (
-        elapsed >= APGAR_CONFIG.INTERVAL_2 &&
-        !apgar5MinParams &&
-        !promptedIntervals.current.has(5)
-      ) {
-        promptedIntervals.current.add(5);
-        setCurrentModal(prev => (prev === null || prev === 1 ? 5 : prev));
-        return;
-      }
-
-      if (
-        elapsed >= APGAR_CONFIG.INTERVAL_1 &&
-        !apgar1MinParams &&
-        !promptedIntervals.current.has(1)
-      ) {
-        promptedIntervals.current.add(1);
-        setCurrentModal(prev => (prev === null ? 1 : prev));
+      for (const { iv, ms } of intervalsToCheck) {
+        if (elapsed >= ms && !apgarParamsByInterval[iv] && !promptedIntervals.current.has(iv)) {
+          promptedIntervals.current.add(iv);
+          setCurrentModal((prev) => (prev === null || prev < iv ? iv : prev));
+          return;
+        }
       }
     };
 
     checkIntervals();
     const interval = setInterval(checkIntervals, 1000);
     return () => clearInterval(interval);
-  }, [bodyOutTimes, apgar1MinParams, apgar5MinParams, APGAR_CONFIG]);
+  }, [bodyOutTimes, apgarParamsByInterval, activeExtendedIntervals, APGAR_CONFIG]);
 
   const handleAutoClose = () => {
-    if (currentModal === 1) promptedIntervals.current.add(1);
-    if (currentModal === 5) promptedIntervals.current.add(5);
+    if (currentModal) promptedIntervals.current.add(currentModal);
     setCurrentModal(null);
   };
 
-  if (manualModal) {
-    return <ApgarModal interval={manualModal} onClose={closeManualModal} />;
+  if (Array.isArray(manualModal) && manualModal.length > 0) {
+    const [activeInterval, ...restQueue] = manualModal;
+    return (
+      <ApgarModal
+        key={`queue-${activeInterval}-${restQueue.length}`}
+        interval={activeInterval}
+        queueRemaining={restQueue.length}
+        onAdvanceQueue={() => {
+          if (restQueue.length > 0) setManualModal(restQueue);
+          else closeManualModal();
+        }}
+        onClose={closeManualModal}
+      />
+    );
+  }
+
+  if (typeof manualModal === 'number') {
+    return (
+      <ApgarModal
+        key={`single-${manualModal}`}
+        interval={manualModal}
+        onClose={closeManualModal}
+      />
+    );
   }
 
   if (!currentModal) return null;
 
-  return <ApgarModal interval={currentModal} onClose={handleAutoClose} />;
+  return (
+    <ApgarModal
+      key={`auto-${currentModal}`}
+      interval={currentModal}
+      onClose={handleAutoClose}
+    />
+  );
 };

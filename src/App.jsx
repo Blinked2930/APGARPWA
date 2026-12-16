@@ -12,11 +12,23 @@ import { SettingsTab } from './components/SettingsTab';
 import { InstallScreen } from './components/InstallScreen';
 import { TutorialScreen } from './components/TutorialScreen';
 import { UiTour } from './components/UiTour';
-import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
+import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight, Plus } from 'lucide-react';
 
 const MainTimerView = () => {
-  const { bodyOutTimes, apgar5MinParams, showMilestones, isRunning, elapsed, startTime } = useAppContext();
+  const {
+    bodyOutTimes,
+    apgar5MinParams,
+    activeExtendedIntervals,
+    EXTENDED_APGAR_INTERVALS,
+    unlockAndOpenNextAdditionalApgar,
+    showMilestones,
+    isRunning,
+    elapsed,
+    startTime
+  } = useAppContext();
+
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
+  const canAddMoreExtended = activeExtendedIntervals.length < EXTENDED_APGAR_INTERVALS.length;
 
   return (
     <div
@@ -44,7 +56,24 @@ const MainTimerView = () => {
         </div>
       )}
 
-      {apgar5MinParams && <SummaryScreen />}
+      {apgar5MinParams && (
+        <div className="w-full flex flex-col gap-3">
+          {canAddMoreExtended && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={unlockAndOpenNextAdditionalApgar}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70 font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation shadow-sm"
+              >
+                <Plus size={14} strokeWidth={3} />
+                <span>+ Additional APGAR</span>
+              </button>
+            </div>
+          )}
+          <SummaryScreen />
+        </div>
+      )}
+
       <ApgarOrchestrator />
     </div>
   );

@@ -11,17 +11,38 @@ const CATEGORY_ICONS = {
   respiration: <Wind className="text-indigo-400 w-4 h-4 sm:w-5 sm:h-5" />,
 };
 
-export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalSave }) => {
-  const { saveApgarScore, apgar1MinParams, apgar5MinParams, customApgarLabels } = useAppContext();
+const getSessionIntervalParams = (session, interval) => {
+  if (!session) return null;
+  if (interval === 1) return session.apgar1MinParams;
+  if (interval === 5) return session.apgar5MinParams;
+  if (interval === 10) return session.apgar10MinParams;
+  if (interval === 15) return session.apgar15MinParams;
+  if (interval === 20) return session.apgar20MinParams;
+  return null;
+};
+
+export const ApgarModal = ({
+  interval,
+  onClose,
+  historicalSession,
+  onHistoricalSave,
+  queueRemaining = 0,
+  onAdvanceQueue,
+}) => {
+  const { saveApgarScore, apgarParamsByInterval, customApgarLabels } = useAppContext();
 
   const existingParams = historicalSession
-    ? (interval === 1 ? historicalSession.apgar1MinParams : historicalSession.apgar5MinParams)
-    : (interval === 1 ? apgar1MinParams : apgar5MinParams);
+    ? getSessionIntervalParams(historicalSession, interval)
+    : apgarParamsByInterval?.[interval];
 
   const initialScores = (existingParams && existingParams.scores) ? existingParams.scores : {};
 
   const [scores, setScores] = useState(initialScores);
   const [canClose, setCanClose] = useState(false);
+
+  useEffect(() => {
+    setScores((existingParams && existingParams.scores) ? existingParams.scores : {});
+  }, [interval, existingParams]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -39,6 +60,14 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
 
   const isComplete = APGAR_CATEGORY_META.every(c => scores[c.id] !== undefined);
   const isStarted = Object.keys(scores).length > 0;
+
+  const finishModal = () => {
+    if (queueRemaining > 0 && onAdvanceQueue) {
+      onAdvanceQueue();
+    } else {
+      onClose();
+    }
+  };
 
   const handleSubmit = (e) => {
     if (e) e.stopPropagation();
@@ -59,7 +88,7 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
     } else {
       saveApgarScore(interval, scorePayload);
     }
-    onClose();
+    finishModal();
   };
 
   const handleBackdropClick = (e) => {
@@ -79,12 +108,19 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
       >
         <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-100 dark:border-slate-800/50">
           <div className="w-8"></div>
-          <h2 className="text-xl sm:text-2xl font-black text-center text-slate-800 dark:text-white flex items-center justify-center gap-2 m-0">
-            <div className="h-8 w-8 sm:h-10 sm:w-10 text-base sm:text-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center rounded-lg shadow-inner border border-indigo-100 dark:border-indigo-500/20">
-              {interval}
-            </div>
-            Min APGAR
-          </h2>
+          <div className="flex flex-col items-center">
+            <h2 className="text-xl sm:text-2xl font-black text-center text-slate-800 dark:text-white flex items-center justify-center gap-2 m-0">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 text-base sm:text-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center rounded-lg shadow-inner border border-indigo-100 dark:border-indigo-500/20">
+                {interval}
+              </div>
+              Min APGAR
+            </h2>
+            {queueRemaining > 0 && (
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400 mt-0.5">
+                {queueRemaining} more in session
+              </span>
+            )}
+          </div>
           <button
             onClick={() => { if (canClose) handleSubmit(); }}
             className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all font-bold text-[9px] uppercase tracking-tighter"
@@ -135,11 +171,11 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
             }`}
         >
           {isComplete ? (
-            <><CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" /> COMPLETE & SAVE</>
+            <><CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" /> {queueRemaining > 0 ? 'SAVE & NEXT' : 'COMPLETE & SAVE'}</>
           ) : isStarted ? (
             'SAVE IN PROGRESS'
           ) : (
-            'SKIP FOR NOW'
+            queueRemaining > 0 ? 'SKIP TO NEXT' : 'SKIP FOR NOW'
           )}
         </button>
       </div>
