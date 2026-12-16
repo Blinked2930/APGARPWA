@@ -13,7 +13,7 @@ export const SummaryScreen = () => {
         milestones,
         stopDelivery,
         openApgarModal,
-        apgarWordingStyle
+        customApgarLabels
     } = useAppContext();
 
     if (!deliveryStartTime) return null;
@@ -90,7 +90,7 @@ export const SummaryScreen = () => {
                                 : 'pt-1.5'
                         }`}
                     >
-                        <span className="text-slate-500">{getApgarCategoryLabel(r.id, apgarWordingStyle)}:</span>
+                        <span className="text-slate-500">{getApgarCategoryLabel(r.id, customApgarLabels)}:</span>
                         <span className="font-black text-base">{r.val ?? '-'}</span>
                     </div>
                 ))}
@@ -171,7 +171,7 @@ export const SummaryScreen = () => {
                 onClick={() => stopDelivery(true)}
                 className="mt-8 w-full py-4 sm:py-5 px-4 rounded-[2rem] bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base sm:text-xl flex justify-center items-center gap-2 sm:gap-3 transition-all active:scale-95 touch-manipulation shadow-xl shadow-indigo-500/20"
             >
-                <CheckCircle2 size={24} className="shrink-0" /> 
+                <CheckCircle2 size={24} className="shrink-0" />
                 <span>SAVE & FINISH</span>
             </button>
         </div>
