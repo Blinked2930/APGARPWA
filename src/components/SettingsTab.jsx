@@ -245,7 +245,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
                     Additional APGARs
                   </h3>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/70">
-                    {isManualSelected ? 'Active: By Manual' : 'Active: By Threshold'}
+                    {isManualSelected ? 'Active: Manual' : 'Active: By Threshold'}
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-0.5">
@@ -293,7 +293,7 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
               }`}
             >
               <span className="text-xs sm:text-sm font-black inline-flex items-center gap-1">
-                <span>By Manual</span>
+                <span>Manual</span>
                 <ChevronDown
                   size={14}
                   className={`transition-transform duration-200 ${isManualSelected ? 'rotate-180' : ''}`}
