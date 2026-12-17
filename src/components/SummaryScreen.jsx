@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
 import { FileText, Edit2, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
+
+const MODAL_BACKDROP_CLASS =
+  'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-[2px]';
 
 const toDatetimeLocal = (timestamp) => {
   if (!timestamp) return '';
@@ -15,10 +19,85 @@ const fromDatetimeLocal = (str) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
+const AnchoredActionWarning = ({ warning, onClose }) => {
+  const [pos, setPos] = useState({ top: 80, left: 16, width: 320 });
+
+  useLayoutEffect(() => {
+    if (!warning) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardWidth = Math.min(340, vw - 24);
+    const estimatedHeight = 152;
+
+    if (warning.anchorEl && typeof warning.anchorEl.getBoundingClientRect === 'function') {
+      const rect = warning.anchorEl.getBoundingClientRect();
+      let left = rect.left + rect.width / 2 - cardWidth / 2;
+      left = Math.max(12, Math.min(left, vw - cardWidth - 12));
+
+      let top = rect.top - estimatedHeight / 2;
+      if (top < 12) {
+        top = Math.min(rect.bottom + 8, vh - estimatedHeight - 12);
+      } else {
+        top = Math.min(top, vh - estimatedHeight - 12);
+      }
+      setPos({ top, left, width: cardWidth });
+    } else {
+      setPos({
+        top: Math.max(12, (vh - estimatedHeight) / 2),
+        left: Math.max(12, (vw - cardWidth) / 2),
+        width: cardWidth,
+      });
+    }
+  }, [warning]);
+
+  if (!warning || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] bg-slate-950/35"
+      onClick={onClose}
+    >
+      <div
+        style={{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${pos.width}px` }}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed z-[10001] p-4 rounded-2xl bg-amber-50 dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 shadow-2xl"
+      >
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-950 dark:text-amber-100 font-bold leading-relaxed flex-1">
+            <div>
+              {warning.label} already has data.{' '}
+              {warning.actionType === 'now' ? 'Overwrite with Now?' : 'Clear this timestamp?'}
+            </div>
+            <div className="flex items-center gap-2 mt-3">
+              <button
+                type="button"
+                onClick={warning.onConfirm}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
+              >
+                {warning.actionType === 'now' ? 'Set to Now' : 'Clear'}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
 const EditSummaryTimesModal = ({
   deliveryStartTime,
   bodyOutTimes,
   milestones,
+  focusField = null,
   onClose,
   onSave,
 }) => {
@@ -31,7 +110,7 @@ const EditSummaryTimesModal = ({
   const [placenta, setPlacenta] = useState(toDatetimeLocal(existingMilestones.placenta));
   const [pendingWarning, setPendingWarning] = useState(null);
 
-  const applyAction = (actionType, value, setter) => {
+  const applyAction = (actionType, setter) => {
     if (actionType === 'now') {
       setter(toDatetimeLocal(Date.now()));
     } else if (actionType === 'clear') {
@@ -39,20 +118,22 @@ const EditSummaryTimesModal = ({
     }
   };
 
-  const handleFieldAction = (label, actionType, currentValue, setter) => {
+  const handleFieldAction = (e, label, actionType, currentValue, setter) => {
+    const anchorEl = e?.currentTarget || null;
     const hasExistingData = Boolean(currentValue && String(currentValue).trim().length > 0);
     if (hasExistingData) {
       setPendingWarning({
         label,
         actionType,
+        anchorEl,
         onConfirm: () => {
-          applyAction(actionType, currentValue, setter);
+          applyAction(actionType, setter);
           setPendingWarning(null);
         },
       });
       return;
     }
-    applyAction(actionType, currentValue, setter);
+    applyAction(actionType, setter);
   };
 
   const handleSave = () => {
@@ -74,82 +155,76 @@ const EditSummaryTimesModal = ({
     });
   };
 
-  const renderField = (label, value, setter, allowClear = true) => (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">{label}</label>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleFieldAction(label, 'now', value, setter)}
-            className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
-          >
-            Now
-          </button>
-          {allowClear && (
-            <button
-              type="button"
-              onClick={() => handleFieldAction(label, 'clear', value, setter)}
-              className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-      </div>
-      <input
-        type="datetime-local"
-        value={value}
-        onChange={(e) => setter(e.target.value)}
-        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-      />
-    </div>
-  );
+  const fields = [
+    { key: 'headOut', label: 'Head Out Time', value: headOut, setter: setHeadOut, allowClear: false },
+    { key: 'bodyOut', label: 'Body Out Time', value: bodyOut, setter: setBodyOut, allowClear: true },
+    { key: 'rom', label: 'ROM (Membranes Ruptured)', value: rom, setter: setRom, allowClear: true },
+    { key: 'crown', label: 'Crowning', value: crown, setter: setCrown, allowClear: true },
+    { key: 'firstCry', label: 'First Cry', value: firstCry, setter: setFirstCry, allowClear: true },
+    { key: 'placenta', label: 'Placenta Delivered', value: placenta, setter: setPlacenta, allowClear: true },
+  ];
 
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm">
+  // Put the tapped field at the top so it's immediately visible & accessible
+  const orderedFields = focusField
+    ? [
+        ...fields.filter((f) => f.key === focusField),
+        ...fields.filter((f) => f.key !== focusField),
+      ]
+    : fields;
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className={MODAL_BACKDROP_CLASS}>
       <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative border border-slate-100 dark:border-slate-800">
         <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
-          <Clock className="text-indigo-500" /> Edit Times & Milestones
+          <Clock className="text-indigo-500" /> Edit Timestamp
         </h3>
 
-        {pendingWarning && (
-          <div className="mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
-                <div>
-                  {pendingWarning.label} already has a recorded timestamp. Are you sure you want to{' '}
-                  {pendingWarning.actionType === 'now' ? 'overwrite it with Now' : 'clear it'}?
-                </div>
-                <div className="flex items-center gap-2 mt-3">
-                  <button
-                    type="button"
-                    onClick={pendingWarning.onConfirm}
-                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
-                  >
-                    {pendingWarning.actionType === 'now' ? 'Yes, Set to Now' : 'Yes, Clear'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingWarning(null)}
-                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
-                  >
-                    Keep Existing
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         <div className="space-y-4 mb-7">
-          {renderField('Head Out Time', headOut, setHeadOut, false)}
-          {renderField('Body Out Time', bodyOut, setBodyOut, true)}
-          {renderField('ROM (Membranes Ruptured)', rom, setRom, true)}
-          {renderField('Crowning', crown, setCrown, true)}
-          {renderField('First Cry', firstCry, setFirstCry, true)}
-          {renderField('Placenta Delivered', placenta, setPlacenta, true)}
+          {orderedFields.map((field) => {
+            const isFocused = focusField === field.key;
+            return (
+              <div
+                key={field.key}
+                className={
+                  isFocused
+                    ? 'p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70'
+                    : ''
+                }
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">
+                    {field.label}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => handleFieldAction(e, field.label, 'now', field.value, field.setter)}
+                      className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
+                    >
+                      Now
+                    </button>
+                    {field.allowClear && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleFieldAction(e, field.label, 'clear', field.value, field.setter)}
+                        className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="datetime-local"
+                  value={field.value}
+                  onChange={(e) => field.setter(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                />
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex flex-col gap-3 w-full">
@@ -169,7 +244,13 @@ const EditSummaryTimesModal = ({
           </button>
         </div>
       </div>
-    </div>
+
+      <AnchoredActionWarning
+        warning={pendingWarning}
+        onClose={() => setPendingWarning(null)}
+      />
+    </div>,
+    document.body
   );
 };
 
@@ -191,7 +272,7 @@ export const SummaryScreen = () => {
     customApgarLabels
   } = useAppContext();
 
-  const [isEditingTimes, setIsEditingTimes] = useState(false);
+  const [focusField, setFocusField] = useState(null);
 
   if (!deliveryStartTime) return null;
 
@@ -236,17 +317,23 @@ export const SummaryScreen = () => {
     return defaultTone;
   };
 
-  const MilestoneRow = ({ label, ts, icon }) => {
+  const MilestoneRow = ({ fieldKey, label, ts, icon }) => {
     if (!ts) return null;
     return (
-      <div className="flex flex-col sm:flex-row justify-between bg-emerald-50 dark:bg-emerald-900/10 p-4 sm:p-5 rounded-2xl items-start sm:items-center">
+      <button
+        type="button"
+        onClick={() => setFocusField(fieldKey)}
+        className="w-full text-left flex flex-col sm:flex-row justify-between bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800/50 cursor-pointer group"
+        title={`Tap to edit ${label}`}
+      >
         <span className="font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs mb-1 sm:mb-0">
           <span className="text-base">{icon}</span> {label}
         </span>
-        <span className="font-bold text-slate-900 dark:text-white flex items-center">
-          {formatTimestamp(ts)} <TimeZoneBadge />
+        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <span>{formatTimestamp(ts)} <TimeZoneBadge /></span>
+          <Edit2 size={14} className="text-emerald-600/60 dark:text-emerald-400/60 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" />
         </span>
-      </div>
+      </button>
     );
   };
 
@@ -258,30 +345,42 @@ export const SummaryScreen = () => {
     if (hasCry && hasPlacenta) {
       return (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="flex flex-col justify-between bg-emerald-50 dark:bg-emerald-900/10 p-4 sm:p-5 rounded-2xl gap-1.5">
-            <span className="font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
-              <span className="text-base">🗣️</span> First Cry
+          <button
+            type="button"
+            onClick={() => setFocusField('firstCry')}
+            className="text-left flex flex-col justify-between bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800/50 cursor-pointer group"
+            title="Tap to edit First Cry"
+          >
+            <span className="font-bold flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
+              <span className="flex items-center gap-2"><span className="text-base">🗣️</span> First Cry</span>
+              <Edit2 size={14} className="text-emerald-600/60 dark:text-emerald-400/60 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" />
             </span>
             <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
               {formatTimestamp(milestones.firstCry)} <TimeZoneBadge />
             </span>
-          </div>
-          <div className="flex flex-col justify-between bg-emerald-50 dark:bg-emerald-900/10 p-4 sm:p-5 rounded-2xl gap-1.5">
-            <span className="font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
-              <span className="text-base">🩸</span> Placenta Delivered
+          </button>
+          <button
+            type="button"
+            onClick={() => setFocusField('placenta')}
+            className="text-left flex flex-col justify-between bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800/50 cursor-pointer group"
+            title="Tap to edit Placenta Delivered"
+          >
+            <span className="font-bold flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
+              <span className="flex items-center gap-2"><span className="text-base">🩸</span> Placenta Delivered</span>
+              <Edit2 size={14} className="text-emerald-600/60 dark:text-emerald-400/60 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" />
             </span>
             <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
               {formatTimestamp(milestones.placenta)} <TimeZoneBadge />
             </span>
-          </div>
+          </button>
         </div>
       );
     }
 
     return (
       <>
-        <MilestoneRow label="First Cry" ts={milestones.firstCry} icon="🗣️" />
-        <MilestoneRow label="Placenta Delivered" ts={milestones.placenta} icon="🩸" />
+        <MilestoneRow fieldKey="firstCry" label="First Cry" ts={milestones.firstCry} icon="🗣️" />
+        <MilestoneRow fieldKey="placenta" label="Placenta Delivered" ts={milestones.placenta} icon="🩸" />
       </>
     );
   };
@@ -323,41 +422,48 @@ export const SummaryScreen = () => {
 
   return (
     <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 overflow-hidden relative z-10">
-      <div className="flex items-center justify-between gap-3 mb-6">
-        <h3 className="text-2xl font-black flex items-center gap-2 text-slate-800 dark:text-slate-100">
+      <div className="mb-6 flex items-center justify-center">
+        <h3 className="text-2xl font-black flex items-center justify-center gap-2 text-slate-800 dark:text-slate-100">
           <FileText className="text-sky-500" strokeWidth={2.5} /> Birth Summary
         </h3>
-        <button
-          type="button"
-          onClick={() => setIsEditingTimes(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-900 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 text-xs font-black transition-colors cursor-pointer"
-        >
-          <Edit2 size={14} />
-          <span>Edit Times & Milestones</span>
-        </button>
       </div>
 
       <div className="space-y-4 text-lg">
-        <MilestoneRow label="ROM (Membranes Ruptured)" ts={milestones.rom} icon="💧" />
-        <MilestoneRow label="Crowning" ts={milestones.crown} icon="👑" />
+        <MilestoneRow fieldKey="rom" label="ROM (Membranes Ruptured)" ts={milestones.rom} icon="💧" />
+        <MilestoneRow fieldKey="crown" label="Crowning" ts={milestones.crown} icon="👑" />
 
-        <div className="flex flex-col sm:flex-row justify-between bg-slate-50 dark:bg-slate-700/50 p-5 rounded-2xl items-start sm:items-center">
+        <button
+          type="button"
+          onClick={() => setFocusField('headOut')}
+          className="w-full text-left flex flex-col sm:flex-row justify-between bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/50 dark:hover:bg-slate-700/80 p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 cursor-pointer group"
+          title="Tap to edit Head Out time"
+        >
           <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs mb-1 sm:mb-0">Head Out Logged</span>
-          <span className="font-bold text-slate-900 dark:text-white flex items-center">
-            {formatTimestamp(deliveryStartTime)} <TimeZoneBadge />
+          <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>{formatTimestamp(deliveryStartTime)} <TimeZoneBadge /></span>
+            <Edit2 size={14} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
           </span>
-        </div>
+        </button>
 
         {bodyOutTimes.map((ts, idx) => (
-          <div key={idx} className="flex flex-col sm:flex-row justify-between bg-rose-50 dark:bg-rose-900/10 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center">
+          <button
+            key={idx}
+            type="button"
+            onClick={() => setFocusField('bodyOut')}
+            className="w-full text-left flex flex-col sm:flex-row justify-between bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-900/10 dark:hover:bg-rose-900/20 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center transition-colors border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 cursor-pointer group"
+            title="Tap to edit Body Out time"
+          >
             <span className="font-bold flex items-center gap-2 uppercase tracking-wider text-xs mb-2 sm:mb-0">
               Baby Out {idx > 0 ? `(${idx + 1})` : ''}
             </span>
             <span className="font-black flex flex-wrap items-center gap-3 sm:justify-end text-[1.1rem]">
               <span className="bg-rose-100 dark:bg-rose-900/40 px-3 rounded-lg text-rose-500">+{formatDuration(ts - deliveryStartTime)}</span>
-              <span className="flex items-center">{formatTimestamp(ts)} <TimeZoneBadge /></span>
+              <span className="flex items-center gap-2">
+                <span>{formatTimestamp(ts)} <TimeZoneBadge /></span>
+                <Edit2 size={14} className="text-rose-500/70 group-hover:text-rose-600 transition-colors" />
+              </span>
             </span>
-          </div>
+          </button>
         ))}
 
         {renderCryAndPlacentaPair()}
@@ -428,15 +534,16 @@ export const SummaryScreen = () => {
         <span>FINISH</span>
       </button>
 
-      {isEditingTimes && (
+      {focusField && (
         <EditSummaryTimesModal
           deliveryStartTime={deliveryStartTime}
           bodyOutTimes={bodyOutTimes}
           milestones={milestones}
-          onClose={() => setIsEditingTimes(false)}
+          focusField={focusField}
+          onClose={() => setFocusField(null)}
           onSave={(payload) => {
             updateActiveSessionTimes(payload);
-            setIsEditingTimes(false);
+            setFocusField(null);
           }}
         />
       )}
