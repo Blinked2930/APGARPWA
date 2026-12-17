@@ -12,11 +12,25 @@ import { SettingsTab } from './components/SettingsTab';
 import { InstallScreen } from './components/InstallScreen';
 import { TutorialScreen } from './components/TutorialScreen';
 import { UiTour } from './components/UiTour';
-import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
+import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight, Plus } from 'lucide-react';
 
 const MainTimerView = () => {
-  const { bodyOutTimes, apgar5MinParams, showMilestones, isRunning, elapsed, startTime } = useAppContext();
+  const {
+    bodyOutTimes,
+    apgar5MinParams,
+    activeAdditionalIntervals,
+    ADDITIONAL_APGAR_INTERVALS,
+    addNextAdditionalApgarInterval,
+    showMilestones,
+    isRunning,
+    elapsed,
+    startTime
+  } = useAppContext();
+
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
+  const unaddedAdditional = ADDITIONAL_APGAR_INTERVALS.filter(
+    (iv) => !activeAdditionalIntervals.includes(iv)
+  );
 
   return (
     <div
@@ -44,7 +58,24 @@ const MainTimerView = () => {
         </div>
       )}
 
-      {apgar5MinParams && <SummaryScreen />}
+      {apgar5MinParams && (
+        <div className="w-full flex flex-col gap-3">
+          {unaddedAdditional.length > 0 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={addNextAdditionalApgarInterval}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700/80 font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation cursor-pointer"
+              >
+                <Plus size={15} strokeWidth={3} />
+                <span>Add {unaddedAdditional[0]}-Min APGAR</span>
+              </button>
+            </div>
+          )}
+          <SummaryScreen />
+        </div>
+      )}
+
       <ApgarOrchestrator />
     </div>
   );

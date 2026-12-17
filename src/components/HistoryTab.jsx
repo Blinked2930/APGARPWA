@@ -5,7 +5,6 @@ import { ApgarModal } from './ApgarModal';
 import { useAppContext } from '../context/AppProvider';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
-// Extracted helper functions
 const formatDuration = (start, end) => {
   if (!start || !end) return 'In Progress...';
   const totalSecs = Math.floor((end - start) / 1000);
@@ -196,8 +195,54 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
     );
   };
 
+  const renderCryAndPlacentaPair = () => {
+    const hasCry = Boolean(m.firstCry);
+    const hasPlacenta = Boolean(m.placenta);
+    if (!hasCry && !hasPlacenta) return null;
+
+    if (hasCry && hasPlacenta) {
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+          <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30">
+            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-sm">🗣️</span> First Cry
+            </span>
+            <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {formatTimeWithTz(m.firstCry, tz)} {getTimezoneBadge(tz)}
+            </span>
+          </div>
+          <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30">
+            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-sm">🩸</span> Placenta
+            </span>
+            <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {formatTimeWithTz(m.placenta, tz)} {getTimezoneBadge(tz)}
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mb-4">
+        <MilestoneRow label="First Cry" ts={m.firstCry} icon="🗣️" />
+        <MilestoneRow label="Placenta" ts={m.placenta} icon="🩸" />
+      </div>
+    );
+  };
+
   let cardStyles = 'bg-white border-slate-100 dark:bg-slate-800 dark:border-slate-700';
   if (isActive) cardStyles = 'bg-indigo-50/30 border-indigo-200 shadow-indigo-500/10 shadow-lg dark:bg-indigo-900/10 dark:border-indigo-800/50';
+
+  const visibleScoreIntervals = [
+    { iv: 1, params: session.apgar1MinParams, color: 'text-violet-600 dark:text-violet-400' },
+    { iv: 5, params: session.apgar5MinParams, color: 'text-sky-600 dark:text-sky-400' },
+    ...[
+      { iv: 10, params: session.apgar10MinParams, color: 'text-emerald-600 dark:text-emerald-400' },
+      { iv: 15, params: session.apgar15MinParams, color: 'text-amber-600 dark:text-amber-400' },
+      { iv: 20, params: session.apgar20MinParams, color: 'text-rose-600 dark:text-rose-400' },
+    ].filter((item) => Boolean(item.params)),
+  ];
 
   return (
     <div className={`p-4 sm:p-6 rounded-[2rem] shadow-sm border-2 ${cardStyles} mb-4 relative overflow-hidden group`}>
@@ -260,12 +305,7 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
         </div>
       </div>
 
-      {(m.firstCry || m.placenta) && (
-        <div className="mb-4">
-          <MilestoneRow label="First Cry" ts={m.firstCry} icon="🗣️" />
-          <MilestoneRow label="Placenta" ts={m.placenta} icon="🩸" />
-        </div>
-      )}
+      {renderCryAndPlacentaPair()}
 
       <div className="w-full border-b border-slate-100 dark:border-slate-700/50 mb-4"></div>
 
@@ -273,52 +313,45 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
         className="grid grid-cols-1 sm:grid-cols-2 gap-3 cursor-pointer"
         onClick={() => setExpanded(!expanded)}
       >
-        <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-start items-center h-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-700 relative">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">1-Min Score</span>
-          <span className={`text-2xl sm:text-3xl font-black ${session.apgar1MinParams?.inProgress ? 'text-amber-500' : session.apgar1MinParams?.skipped ? 'text-slate-400' : 'text-violet-600 dark:text-violet-400'}`}>
-            {formatScoreTitle(session.apgar1MinParams)}
-          </span>
+        {visibleScoreIntervals.map(({ iv, params, color }) => (
+          <div key={iv} className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-start items-center h-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-700 relative">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{iv}-Min Score</span>
+            <span className={`text-2xl sm:text-3xl font-black ${params?.inProgress ? 'text-amber-500' : params?.skipped ? 'text-slate-400' : color}`}>
+              {formatScoreTitle(params)}
+            </span>
 
-          {!expanded && (
-             <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
-               <ChevronDown size={10} /> {session.apgar1MinParams?.skipped || !session.apgar1MinParams ? 'Tap to add' : 'Tap for details'}
-             </span>
-          )}
-          {expanded && (
-             <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
-               <ChevronUp size={10} /> Close
-             </span>
-          )}
+            {!expanded && (
+              <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
+                <ChevronDown size={10} /> {params?.skipped || !params ? 'Tap to add' : 'Tap for details'}
+              </span>
+            )}
+            {expanded && (
+              <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
+                <ChevronUp size={10} /> Close
+              </span>
+            )}
 
-          {expanded && renderScores(session.apgar1MinParams, 1)}
-        </div>
-
-        <div className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-start items-center h-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-700 relative">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">5-Min Score</span>
-          <span className={`text-2xl sm:text-3xl font-black ${session.apgar5MinParams?.inProgress ? 'text-amber-500' : session.apgar5MinParams?.skipped ? 'text-slate-400' : 'text-sky-600 dark:text-sky-400'}`}>
-            {formatScoreTitle(session.apgar5MinParams)}
-          </span>
-
-          {!expanded && (
-             <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
-               <ChevronDown size={10} /> {session.apgar5MinParams?.skipped || !session.apgar5MinParams ? 'Tap to add' : 'Tap for details'}
-             </span>
-          )}
-          {expanded && (
-             <span className="text-[9px] text-slate-400 mt-2 uppercase tracking-widest bg-slate-200/50 dark:bg-slate-800 px-2 py-1 rounded-full flex items-center gap-1">
-               <ChevronUp size={10} /> Close
-             </span>
-          )}
-
-          {expanded && renderScores(session.apgar5MinParams, 5)}
-        </div>
+            {expanded && renderScores(params, iv)}
+          </div>
+        ))}
       </div>
     </div>
   );
 };
 
 export const HistoryTab = () => {
-  const { deliveryStartTime, bodyOutTimes, apgar1MinParams, apgar5MinParams, milestones, recordedTimeZone, customApgarLabels } = useAppContext();
+  const {
+    deliveryStartTime,
+    bodyOutTimes,
+    apgar1MinParams,
+    apgar5MinParams,
+    apgar10MinParams,
+    apgar15MinParams,
+    apgar20MinParams,
+    milestones,
+    recordedTimeZone,
+    customApgarLabels
+  } = useAppContext();
 
   const [modalState, setModalState] = useState({ isOpen: false, type: '', title: '', message: '', onConfirm: null });
   const [editApgarModal, setEditApgarModal] = useState({ isOpen: false, interval: null, session: null, index: null });
@@ -338,6 +371,9 @@ export const HistoryTab = () => {
     bodyOutTimes,
     apgar1MinParams,
     apgar5MinParams,
+    apgar10MinParams,
+    apgar15MinParams,
+    apgar20MinParams,
     milestones,
     recordedTimeZone
   } : null;
@@ -375,9 +411,13 @@ export const HistoryTab = () => {
 
   const handleHistoricalApgarSave = (interval, scoreData) => {
     const newList = [...historyList];
-    const sessionToUpdate = newList[editApgarModal.index];
+    const sessionToUpdate = { ...newList[editApgarModal.index] };
     if (interval === 1) sessionToUpdate.apgar1MinParams = scoreData;
-    else sessionToUpdate.apgar5MinParams = scoreData;
+    else if (interval === 5) sessionToUpdate.apgar5MinParams = scoreData;
+    else if (interval === 10) sessionToUpdate.apgar10MinParams = scoreData;
+    else if (interval === 15) sessionToUpdate.apgar15MinParams = scoreData;
+    else if (interval === 20) sessionToUpdate.apgar20MinParams = scoreData;
+    newList[editApgarModal.index] = sessionToUpdate;
     setHistoryList(newList);
     setEditApgarModal({ isOpen: false });
   };
@@ -399,7 +439,7 @@ export const HistoryTab = () => {
         <div className="flex items-center gap-2 sm:gap-3">
 
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full border border-transparent">
-             <CheckCircle2 size={14} className="text-emerald-500" /> Device Saved
+            <CheckCircle2 size={14} className="text-emerald-500" /> Device Saved
           </div>
 
           {historyList.length > 0 && (
