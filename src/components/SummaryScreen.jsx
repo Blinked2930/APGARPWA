@@ -1,7 +1,177 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppContext } from '../context/AppProvider';
-import { FileText, Edit2, CheckCircle2 } from 'lucide-react';
+import { FileText, Edit2, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
+
+const toDatetimeLocal = (timestamp) => {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+const fromDatetimeLocal = (str) => {
+  if (!str) return null;
+  const parsed = new Date(str).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
+};
+
+const EditSummaryTimesModal = ({
+  deliveryStartTime,
+  bodyOutTimes,
+  milestones,
+  onClose,
+  onSave,
+}) => {
+  const existingMilestones = milestones || {};
+  const [headOut, setHeadOut] = useState(toDatetimeLocal(deliveryStartTime));
+  const [bodyOut, setBodyOut] = useState(bodyOutTimes?.[0] ? toDatetimeLocal(bodyOutTimes[0]) : '');
+  const [rom, setRom] = useState(toDatetimeLocal(existingMilestones.rom));
+  const [crown, setCrown] = useState(toDatetimeLocal(existingMilestones.crown));
+  const [firstCry, setFirstCry] = useState(toDatetimeLocal(existingMilestones.firstCry));
+  const [placenta, setPlacenta] = useState(toDatetimeLocal(existingMilestones.placenta));
+  const [pendingWarning, setPendingWarning] = useState(null);
+
+  const applyAction = (actionType, value, setter) => {
+    if (actionType === 'now') {
+      setter(toDatetimeLocal(Date.now()));
+    } else if (actionType === 'clear') {
+      setter('');
+    }
+  };
+
+  const handleFieldAction = (label, actionType, currentValue, setter) => {
+    const hasExistingData = Boolean(currentValue && String(currentValue).trim().length > 0);
+    if (hasExistingData) {
+      setPendingWarning({
+        label,
+        actionType,
+        onConfirm: () => {
+          applyAction(actionType, currentValue, setter);
+          setPendingWarning(null);
+        },
+      });
+      return;
+    }
+    applyAction(actionType, currentValue, setter);
+  };
+
+  const handleSave = () => {
+    const nextHeadOut = fromDatetimeLocal(headOut) || deliveryStartTime;
+    const nextBodyOutTs = fromDatetimeLocal(bodyOut);
+    const nextBodyOutList = nextBodyOutTs
+      ? [nextBodyOutTs, ...(bodyOutTimes?.slice(1) || [])]
+      : [];
+
+    onSave({
+      nextDeliveryStartTime: nextHeadOut,
+      nextBodyOutTimes: nextBodyOutList,
+      nextMilestones: {
+        rom: fromDatetimeLocal(rom),
+        crown: fromDatetimeLocal(crown),
+        firstCry: fromDatetimeLocal(firstCry),
+        placenta: fromDatetimeLocal(placenta),
+      },
+    });
+  };
+
+  const renderField = (label, value, setter, allowClear = true) => (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">{label}</label>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleFieldAction(label, 'now', value, setter)}
+            className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
+          >
+            Now
+          </button>
+          {allowClear && (
+            <button
+              type="button"
+              onClick={() => handleFieldAction(label, 'clear', value, setter)}
+              className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+      <input
+        type="datetime-local"
+        value={value}
+        onChange={(e) => setter(e.target.value)}
+        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+      />
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative border border-slate-100 dark:border-slate-800">
+        <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
+          <Clock className="text-indigo-500" /> Edit Times & Milestones
+        </h3>
+
+        {pendingWarning && (
+          <div className="mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
+                <div>
+                  {pendingWarning.label} already has a recorded timestamp. Are you sure you want to{' '}
+                  {pendingWarning.actionType === 'now' ? 'overwrite it with Now' : 'clear it'}?
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={pendingWarning.onConfirm}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
+                  >
+                    {pendingWarning.actionType === 'now' ? 'Yes, Set to Now' : 'Yes, Clear'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingWarning(null)}
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
+                  >
+                    Keep Existing
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-4 mb-7">
+          {renderField('Head Out Time', headOut, setHeadOut, false)}
+          {renderField('Body Out Time', bodyOut, setBodyOut, true)}
+          {renderField('ROM (Membranes Ruptured)', rom, setRom, true)}
+          {renderField('Crowning', crown, setCrown, true)}
+          {renderField('First Cry', firstCry, setFirstCry, true)}
+          {renderField('Placenta Delivered', placenta, setPlacenta, true)}
+        </div>
+
+        <div className="flex flex-col gap-3 w-full">
+          <button
+            type="button"
+            onClick={handleSave}
+            className="w-full py-4 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-lg shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
+          >
+            Save Changes
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const SummaryScreen = () => {
   const {
@@ -17,8 +187,11 @@ export const SummaryScreen = () => {
     milestones,
     stopDelivery,
     openApgarModal,
+    updateActiveSessionTimes,
     customApgarLabels
   } = useAppContext();
+
+  const [isEditingTimes, setIsEditingTimes] = useState(false);
 
   if (!deliveryStartTime) return null;
 
@@ -150,9 +323,19 @@ export const SummaryScreen = () => {
 
   return (
     <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 overflow-hidden relative z-10">
-      <h3 className="text-2xl font-black mb-6 flex items-center justify-center gap-2 text-slate-800 dark:text-slate-100">
-        <FileText className="text-sky-500" strokeWidth={2.5} /> Birth Summary
-      </h3>
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <h3 className="text-2xl font-black flex items-center gap-2 text-slate-800 dark:text-slate-100">
+          <FileText className="text-sky-500" strokeWidth={2.5} /> Birth Summary
+        </h3>
+        <button
+          type="button"
+          onClick={() => setIsEditingTimes(true)}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-900 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 text-xs font-black transition-colors cursor-pointer"
+        >
+          <Edit2 size={14} />
+          <span>Edit Times & Milestones</span>
+        </button>
+      </div>
 
       <div className="space-y-4 text-lg">
         <MilestoneRow label="ROM (Membranes Ruptured)" ts={milestones.rom} icon="💧" />
@@ -190,7 +373,7 @@ export const SummaryScreen = () => {
                     Logged: {formatTimestamp(apgar1MinParams.timeCompleted)}
                   </div>
                 </div>
-                <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(1); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-violet-600 transition-colors self-start sm:self-center"><Edit2 size={20} /></button>
+                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(1); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-violet-600 transition-colors self-start sm:self-center cursor-pointer"><Edit2 size={20} /></button>
               </div>
             </div>
             {renderDetailedScores(apgar1MinParams)}
@@ -208,7 +391,7 @@ export const SummaryScreen = () => {
                     Logged: {formatTimestamp(apgar5MinParams.timeCompleted)}
                   </div>
                 </div>
-                <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(5); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-sky-600 transition-colors self-start sm:self-center"><Edit2 size={20} /></button>
+                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(5); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-sky-600 transition-colors self-start sm:self-center cursor-pointer"><Edit2 size={20} /></button>
               </div>
             </div>
             {renderDetailedScores(apgar5MinParams)}
@@ -228,7 +411,7 @@ export const SummaryScreen = () => {
                     </div>
                   )}
                 </div>
-                <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(iv); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-indigo-600 transition-colors self-start sm:self-center"><Edit2 size={20} /></button>
+                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(iv); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-indigo-600 transition-colors self-start sm:self-center cursor-pointer"><Edit2 size={20} /></button>
               </div>
             </div>
             {renderDetailedScores(params)}
@@ -237,12 +420,26 @@ export const SummaryScreen = () => {
       </div>
 
       <button
+        type="button"
         onClick={() => stopDelivery(true)}
-        className="mt-8 w-full py-4 sm:py-5 px-4 rounded-[2rem] bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base sm:text-xl flex justify-center items-center gap-2 sm:gap-3 transition-all active:scale-95 touch-manipulation shadow-xl shadow-indigo-500/20"
+        className="mt-8 w-full py-4 sm:py-5 px-4 rounded-[2rem] bg-indigo-600 hover:bg-indigo-700 text-white font-black text-base sm:text-xl flex justify-center items-center gap-2 sm:gap-3 transition-all active:scale-95 touch-manipulation shadow-xl shadow-indigo-500/20 cursor-pointer"
       >
         <CheckCircle2 size={24} className="shrink-0" />
         <span>FINISH</span>
       </button>
+
+      {isEditingTimes && (
+        <EditSummaryTimesModal
+          deliveryStartTime={deliveryStartTime}
+          bodyOutTimes={bodyOutTimes}
+          milestones={milestones}
+          onClose={() => setIsEditingTimes(false)}
+          onSave={(payload) => {
+            updateActiveSessionTimes(payload);
+            setIsEditingTimes(false);
+          }}
+        />
+      )}
     </div>
   );
 };

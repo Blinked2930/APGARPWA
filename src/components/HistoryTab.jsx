@@ -55,6 +55,31 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
   const [crown, setCrown] = useState(toDatetimeLocal(existingMilestones.crown));
   const [firstCry, setFirstCry] = useState(toDatetimeLocal(existingMilestones.firstCry));
   const [placenta, setPlacenta] = useState(toDatetimeLocal(existingMilestones.placenta));
+  const [pendingWarning, setPendingWarning] = useState(null);
+
+  const applyAction = (actionType, setter) => {
+    if (actionType === 'now') {
+      setter(toDatetimeLocal(Date.now()));
+    } else if (actionType === 'clear') {
+      setter('');
+    }
+  };
+
+  const handleFieldAction = (label, actionType, currentValue, setter) => {
+    const hasExistingData = Boolean(currentValue && String(currentValue).trim().length > 0);
+    if (hasExistingData) {
+      setPendingWarning({
+        label,
+        actionType,
+        onConfirm: () => {
+          applyAction(actionType, setter);
+          setPendingWarning(null);
+        },
+      });
+      return;
+    }
+    applyAction(actionType, setter);
+  };
 
   const handleSubmit = () => {
     const updatedSession = {
@@ -72,25 +97,23 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
     onSave(updatedSession);
   };
 
-  const renderTimestampField = (label, value, setter, onSetNow) => (
+  const renderTimestampField = (label, value, setter, allowClear = true) => (
     <div>
       <div className="flex items-center justify-between mb-1.5">
         <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">{label}</label>
         <div className="flex items-center gap-2">
-          {onSetNow && (
+          <button
+            type="button"
+            onClick={() => handleFieldAction(label, 'now', value, setter)}
+            className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
+          >
+            Now
+          </button>
+          {allowClear && (
             <button
               type="button"
-              onClick={() => setter(toDatetimeLocal(Date.now()))}
-              className="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-            >
-              Now
-            </button>
-          )}
-          {value && (
-            <button
-              type="button"
-              onClick={() => setter('')}
-              className="text-[11px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer"
+              onClick={() => handleFieldAction(label, 'clear', value, setter)}
+              className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
             >
               Clear
             </button>
@@ -107,11 +130,41 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
   );
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative border border-slate-100 dark:border-slate-800">
         <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
           <Clock className="text-indigo-500" /> Edit Session & Milestones
         </h3>
+
+        {pendingWarning && (
+          <div className="mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
+                <div>
+                  {pendingWarning.label} already has a recorded timestamp. Are you sure you want to{' '}
+                  {pendingWarning.actionType === 'now' ? 'overwrite it with Now' : 'clear it'}?
+                </div>
+                <div className="flex items-center gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={pendingWarning.onConfirm}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
+                  >
+                    {pendingWarning.actionType === 'now' ? 'Yes, Set to Now' : 'Yes, Clear'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingWarning(null)}
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
+                  >
+                    Keep Existing
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="space-y-4 mb-7">
           {renderTimestampField('Head Out Time', headOut, setHeadOut, false)}
@@ -523,7 +576,7 @@ export const HistoryTab = () => {
       </div>
 
       {modalState.isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm">
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800">
             <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
               {modalState.type === 'danger' ? (

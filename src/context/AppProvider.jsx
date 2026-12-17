@@ -304,6 +304,28 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
+  const updateActiveSessionTimes = ({
+    nextDeliveryStartTime,
+    nextBodyOutTimes,
+    nextMilestones,
+  }) => {
+    if (typeof nextDeliveryStartTime === 'number' && !Number.isNaN(nextDeliveryStartTime)) {
+      setDeliveryStartTime(nextDeliveryStartTime);
+      if (!recordedTimeZone) {
+        setRecordedTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      }
+    }
+    if (Array.isArray(nextBodyOutTimes)) {
+      setBodyOutTimes(nextBodyOutTimes);
+    }
+    if (nextMilestones && typeof nextMilestones === 'object') {
+      setMilestones((prev) => ({
+        ...prev,
+        ...nextMilestones,
+      }));
+    }
+  };
+
   const startDelivery = () => {
     initAudio();
     if (!deliveryStartTime) {
@@ -474,6 +496,7 @@ export const AppProvider = ({ children }) => {
       resetApgarLabels,
       setMilestoneTime,
       toggleMilestone,
+      updateActiveSessionTimes,
       playChime: playChimeWrapper,
       speakTime,
       manualModal,
