@@ -265,27 +265,20 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
               role="radio"
               aria-checked={isThresholdSelected}
               onClick={() => handleSelectMode('THRESHOLD')}
-              className={`py-3 px-3.5 rounded-xl text-left transition-all cursor-pointer border-2 ${
+              className={`py-3 px-3.5 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer border-2 ${
                 isThresholdSelected
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 ring-2 ring-indigo-400/40'
                   : 'bg-white/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border-transparent opacity-70 hover:opacity-100'
               }`}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-xs sm:text-sm font-black">By Threshold</span>
-                <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full border ${
-                  isThresholdSelected
-                    ? 'border-white bg-white text-indigo-600'
-                    : 'border-slate-400 dark:border-slate-500 bg-transparent'
-                }`}>
-                  {isThresholdSelected && <Check size={11} strokeWidth={3.5} />}
-                </span>
-              </div>
-              <div className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${
-                isThresholdSelected ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+              <span className="text-xs sm:text-sm font-black">By Threshold</span>
+              <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                isThresholdSelected
+                  ? 'border-white bg-white text-indigo-600'
+                  : 'border-slate-400 dark:border-slate-500 bg-transparent'
               }`}>
-                {isThresholdSelected ? 'Selected • Manual Off' : 'Not Selected'}
-              </div>
+                {isThresholdSelected && <Check size={11} strokeWidth={3.5} />}
+              </span>
             </button>
 
             <button
@@ -293,33 +286,26 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
               role="radio"
               aria-checked={isManualSelected}
               onClick={() => handleSelectMode('MANUAL')}
-              className={`py-3 px-3.5 rounded-xl text-left transition-all cursor-pointer border-2 ${
+              className={`py-3 px-3.5 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer border-2 ${
                 isManualSelected
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 ring-2 ring-indigo-400/40'
                   : 'bg-white/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 border-transparent opacity-70 hover:opacity-100'
               }`}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-xs sm:text-sm font-black inline-flex items-center gap-1">
-                  <span>By Manual</span>
-                  <ChevronDown
-                    size={14}
-                    className={`transition-transform duration-200 ${isManualSelected ? 'rotate-180' : ''}`}
-                  />
-                </span>
-                <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full border ${
-                  isManualSelected
-                    ? 'border-white bg-white text-indigo-600'
-                    : 'border-slate-400 dark:border-slate-500 bg-transparent'
-                }`}>
-                  {isManualSelected && <Check size={11} strokeWidth={3.5} />}
-                </span>
-              </div>
-              <div className={`text-[10px] font-bold uppercase tracking-wider mt-1 ${
-                isManualSelected ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
+              <span className="text-xs sm:text-sm font-black inline-flex items-center gap-1">
+                <span>By Manual</span>
+                <ChevronDown
+                  size={14}
+                  className={`transition-transform duration-200 ${isManualSelected ? 'rotate-180' : ''}`}
+                />
+              </span>
+              <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                isManualSelected
+                  ? 'border-white bg-white text-indigo-600'
+                  : 'border-slate-400 dark:border-slate-500 bg-transparent'
               }`}>
-                {isManualSelected ? 'Selected • Threshold Off' : 'Not Selected'}
-              </div>
+                {isManualSelected && <Check size={11} strokeWidth={3.5} />}
+              </span>
             </button>
           </div>
 
