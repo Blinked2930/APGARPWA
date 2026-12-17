@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { format } from "date-fns";
-import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, Clock, ChevronDown, ChevronUp, Activity } from "lucide-react";
+import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, Clock, ChevronDown, ChevronUp, Activity, Droplets } from "lucide-react";
 import { ApgarModal } from './ApgarModal';
 import { useAppContext } from '../context/AppProvider';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
@@ -43,55 +43,98 @@ const toDatetimeLocal = (timestamp) => {
 
 const fromDatetimeLocal = (str) => {
   if (!str) return null;
-  return new Date(str).getTime();
+  const parsed = new Date(str).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
 };
 
 const EditSessionModal = ({ session, onClose, onSave }) => {
+  const existingMilestones = session.milestones || {};
   const [headOut, setHeadOut] = useState(toDatetimeLocal(session.deliveryStartTime));
   const [bodyOut, setBodyOut] = useState(session.bodyOutTimes?.[0] ? toDatetimeLocal(session.bodyOutTimes[0]) : '');
+  const [rom, setRom] = useState(toDatetimeLocal(existingMilestones.rom));
+  const [crown, setCrown] = useState(toDatetimeLocal(existingMilestones.crown));
+  const [firstCry, setFirstCry] = useState(toDatetimeLocal(existingMilestones.firstCry));
+  const [placenta, setPlacenta] = useState(toDatetimeLocal(existingMilestones.placenta));
 
   const handleSubmit = () => {
     const updatedSession = {
       ...session,
       deliveryStartTime: fromDatetimeLocal(headOut) || session.deliveryStartTime,
-      bodyOutTimes: bodyOut ? [fromDatetimeLocal(bodyOut)] : []
+      bodyOutTimes: bodyOut ? [fromDatetimeLocal(bodyOut)] : [],
+      milestones: {
+        ...existingMilestones,
+        rom: fromDatetimeLocal(rom),
+        crown: fromDatetimeLocal(crown),
+        firstCry: fromDatetimeLocal(firstCry),
+        placenta: fromDatetimeLocal(placenta),
+      },
     };
     onSave(updatedSession);
   };
 
+  const renderTimestampField = (label, value, setter, onSetNow) => (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">{label}</label>
+        <div className="flex items-center gap-2">
+          {onSetNow && (
+            <button
+              type="button"
+              onClick={() => setter(toDatetimeLocal(Date.now()))}
+              className="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+            >
+              Now
+            </button>
+          )}
+          {value && (
+            <button
+              type="button"
+              onClick={() => setter('')}
+              className="text-[11px] font-bold text-slate-400 hover:text-rose-500 cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+      <input
+        type="datetime-local"
+        value={value}
+        onChange={(e) => setter(e.target.value)}
+        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+      />
+    </div>
+  );
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800">
-        <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-          <Clock className="text-indigo-500" /> Edit Times
+      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative border border-slate-100 dark:border-slate-800">
+        <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
+          <Clock className="text-indigo-500" /> Edit Session & Milestones
         </h3>
 
-        <div className="space-y-5 mb-8">
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Head Out Time</label>
-            <input
-              type="datetime-local"
-              value={headOut}
-              onChange={(e) => setHeadOut(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Body Out Time (Optional)</label>
-            <input
-              type="datetime-local"
-              value={bodyOut}
-              onChange={(e) => setBodyOut(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-            />
-          </div>
+        <div className="space-y-4 mb-7">
+          {renderTimestampField('Head Out Time', headOut, setHeadOut, false)}
+          {renderTimestampField('Body Out Time (Optional)', bodyOut, setBodyOut, true)}
+          {renderTimestampField('ROM (Membranes Ruptured)', rom, setRom, true)}
+          {renderTimestampField('Crowning', crown, setCrown, true)}
+          {renderTimestampField('First Cry', firstCry, setFirstCry, true)}
+          {renderTimestampField('Placenta Delivered', placenta, setPlacenta, true)}
         </div>
 
         <div className="flex flex-col gap-3 w-full">
-          <button onClick={handleSubmit} className="w-full py-4 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-lg shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation">
+          <button
+            type="button"
+            onClick={handleSubmit}
+            className="w-full py-4 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-lg shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
+          >
             Save Changes
           </button>
-          <button onClick={onClose} className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all cursor-pointer"
+          >
             Cancel
           </button>
         </div>
@@ -164,8 +207,9 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
 
         {!isActive && (
           <button
+            type="button"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEditScore(interval, session, index); }}
-            className="mt-2 flex items-center justify-center gap-1.5 py-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition-colors rounded-xl font-black uppercase tracking-wider text-[11px] w-full active:scale-95"
+            className="mt-2 flex items-center justify-center gap-1.5 py-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition-colors rounded-xl font-black uppercase tracking-wider text-[11px] w-full active:scale-95 cursor-pointer"
           >
             <Edit2 size={14} /> {hasScores ? `Edit ${interval}-Min` : `Add ${interval}-Min`}
           </button>
@@ -257,10 +301,21 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
 
         {!isActive && (
           <div className="flex gap-2">
-            <button onClick={() => onFullEdit(session, index)} className="p-2 sm:p-2.5 bg-slate-50 hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 dark:bg-slate-900/50 dark:hover:bg-indigo-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700" title="Edit Times">
-              <Edit2 size={16} />
+            <button
+              type="button"
+              onClick={() => onFullEdit(session, index)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:bg-indigo-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700 text-xs font-extrabold cursor-pointer"
+              title="Edit Times & Milestones (including Placenta)"
+            >
+              <Edit2 size={14} />
+              <span>{m.placenta ? 'Edit Details' : 'Add Placenta / Edit'}</span>
             </button>
-            <button onClick={handleDelete} className="p-2 sm:p-2.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 dark:bg-slate-900/50 dark:hover:bg-rose-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700" title="Delete Session">
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="p-2 sm:p-2.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 dark:bg-slate-900/50 dark:hover:bg-rose-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700 cursor-pointer"
+              title="Delete Session"
+            >
               <Trash2 size={16} />
             </button>
           </div>
@@ -306,6 +361,19 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
       </div>
 
       {renderCryAndPlacentaPair()}
+
+      {!isActive && !m.placenta && (
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={() => onFullEdit(session, index)}
+            className="w-full py-2.5 px-3.5 rounded-xl bg-amber-50/80 hover:bg-amber-100/80 dark:bg-amber-950/25 dark:hover:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <Droplets size={14} />
+            <span>Record Placenta Time</span>
+          </button>
+        </div>
+      )}
 
       <div className="w-full border-b border-slate-100 dark:border-slate-700/50 mb-4"></div>
 
@@ -444,8 +512,9 @@ export const HistoryTab = () => {
 
           {historyList.length > 0 && (
             <button
+              type="button"
               onClick={handleDeleteAll}
-              className="bg-rose-50 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400 p-2 sm:p-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors border border-rose-100 dark:border-rose-900/50"
+              className="bg-rose-50 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400 p-2 sm:p-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors border border-rose-100 dark:border-rose-900/50 cursor-pointer"
             >
               <Trash2 size={16} />
             </button>
@@ -473,15 +542,15 @@ export const HistoryTab = () => {
               <div className="flex flex-col gap-2.5 w-full">
                 {modalState.type === 'danger' ? (
                   <>
-                    <button onClick={executeModalConfirm} className="w-full py-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation">
+                    <button type="button" onClick={executeModalConfirm} className="w-full py-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer">
                       Yes, Delete
                     </button>
-                    <button onClick={() => setModalState({ isOpen: false })} className="w-full py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all">
+                    <button type="button" onClick={() => setModalState({ isOpen: false })} className="w-full py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all cursor-pointer">
                       Cancel
                     </button>
                   </>
                 ) : (
-                  <button onClick={() => setModalState({ isOpen: false })} className="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-base shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation">
+                  <button type="button" onClick={() => setModalState({ isOpen: false })} className="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-base shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer">
                     Got it
                   </button>
                 )}
