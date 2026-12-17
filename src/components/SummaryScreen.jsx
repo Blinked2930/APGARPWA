@@ -164,7 +164,6 @@ const EditSummaryTimesModal = ({
     { key: 'placenta', label: 'Placenta Delivered', value: placenta, setter: setPlacenta, allowClear: true },
   ];
 
-  // Put the tapped field at the top so it's immediately visible & accessible
   const orderedFields = focusField
     ? [
         ...fields.filter((f) => f.key === focusField),
@@ -284,7 +283,8 @@ export const SummaryScreen = () => {
     return d.toLocaleTimeString([], options);
   };
 
-  const TimeZoneBadge = () => {
+  const TimeZoneBadge = ({ show = true }) => {
+    if (!show) return null;
     let formatted = '';
     try {
       const options = { timeZoneName: 'short' };
@@ -317,71 +317,104 @@ export const SummaryScreen = () => {
     return defaultTone;
   };
 
-  const MilestoneRow = ({ fieldKey, label, ts, icon }) => {
-    if (!ts) return null;
+  const MilestoneTile = ({ fieldKey, label, ts, icon }) => {
+    const hasValue = Boolean(ts);
     return (
       <button
         type="button"
         onClick={() => setFocusField(fieldKey)}
-        className="w-full text-left flex flex-col sm:flex-row justify-between bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800/50 cursor-pointer group"
-        title={`Tap to edit ${label}`}
+        className={`w-full text-left flex flex-col sm:flex-row justify-between p-4 sm:p-5 rounded-2xl items-start sm:items-center transition-colors border cursor-pointer ${
+          hasValue
+            ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
+            : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
+        }`}
       >
-        <span className="font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs mb-1 sm:mb-0">
+        <span
+          className={`font-bold flex items-center gap-2 uppercase tracking-wider text-xs mb-1 sm:mb-0 ${
+            hasValue
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
           <span className="text-base">{icon}</span> {label}
         </span>
-        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <span>{formatTimestamp(ts)} <TimeZoneBadge /></span>
-          <Edit2 size={14} className="text-emerald-600/60 dark:text-emerald-400/60 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" />
+        <span className="font-bold text-slate-900 dark:text-white flex items-center">
+          {hasValue ? (
+            <>
+              {formatTimestamp(ts)} <TimeZoneBadge />
+            </>
+          ) : (
+            <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
+          )}
         </span>
       </button>
     );
   };
 
   const renderCryAndPlacentaPair = () => {
-    const hasCry = Boolean(milestones?.firstCry);
-    const hasPlacenta = Boolean(milestones?.placenta);
-    if (!hasCry && !hasPlacenta) return null;
-
-    if (hasCry && hasPlacenta) {
-      return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => setFocusField('firstCry')}
-            className="text-left flex flex-col justify-between bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800/50 cursor-pointer group"
-            title="Tap to edit First Cry"
-          >
-            <span className="font-bold flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
-              <span className="flex items-center gap-2"><span className="text-base">🗣️</span> First Cry</span>
-              <Edit2 size={14} className="text-emerald-600/60 dark:text-emerald-400/60 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" />
-            </span>
-            <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
-              {formatTimestamp(milestones.firstCry)} <TimeZoneBadge />
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFocusField('placenta')}
-            className="text-left flex flex-col justify-between bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border border-transparent hover:border-emerald-200 dark:hover:border-emerald-800/50 cursor-pointer group"
-            title="Tap to edit Placenta Delivered"
-          >
-            <span className="font-bold flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-400 uppercase tracking-wider text-xs">
-              <span className="flex items-center gap-2"><span className="text-base">🩸</span> Placenta Delivered</span>
-              <Edit2 size={14} className="text-emerald-600/60 dark:text-emerald-400/60 group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors" />
-            </span>
-            <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
-              {formatTimestamp(milestones.placenta)} <TimeZoneBadge />
-            </span>
-          </button>
-        </div>
-      );
-    }
+    const cryTs = milestones?.firstCry;
+    const placentaTs = milestones?.placenta;
 
     return (
-      <>
-        <MilestoneRow fieldKey="firstCry" label="First Cry" ts={milestones.firstCry} icon="🗣️" />
-        <MilestoneRow fieldKey="placenta" label="Placenta Delivered" ts={milestones.placenta} icon="🩸" />
-      </>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => setFocusField('firstCry')}
+          className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border cursor-pointer ${
+            cryTs
+              ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
+              : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
+          }`}
+        >
+          <span
+            className={`font-bold flex items-center gap-2 uppercase tracking-wider text-xs ${
+              cryTs
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <span className="text-base">🗣️</span> First Cry
+          </span>
+          <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
+            {cryTs ? (
+              <>
+                {formatTimestamp(cryTs)} <TimeZoneBadge />
+              </>
+            ) : (
+              <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
+            )}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFocusField('placenta')}
+          className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border cursor-pointer ${
+            placentaTs
+              ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
+              : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
+          }`}
+        >
+          <span
+            className={`font-bold flex items-center gap-2 uppercase tracking-wider text-xs ${
+              placentaTs
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <span className="text-base">🩸</span> Placenta Delivered
+          </span>
+          <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
+            {placentaTs ? (
+              <>
+                {formatTimestamp(placentaTs)} <TimeZoneBadge />
+              </>
+            ) : (
+              <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
+            )}
+          </span>
+        </button>
+      </div>
     );
   };
 
@@ -429,19 +462,17 @@ export const SummaryScreen = () => {
       </div>
 
       <div className="space-y-4 text-lg">
-        <MilestoneRow fieldKey="rom" label="ROM (Membranes Ruptured)" ts={milestones.rom} icon="💧" />
-        <MilestoneRow fieldKey="crown" label="Crowning" ts={milestones.crown} icon="👑" />
+        <MilestoneTile fieldKey="rom" label="ROM (Membranes Ruptured)" ts={milestones?.rom} icon="💧" />
+        <MilestoneTile fieldKey="crown" label="Crowning" ts={milestones?.crown} icon="👑" />
 
         <button
           type="button"
           onClick={() => setFocusField('headOut')}
-          className="w-full text-left flex flex-col sm:flex-row justify-between bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/50 dark:hover:bg-slate-700/80 p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 cursor-pointer group"
-          title="Tap to edit Head Out time"
+          className="w-full text-left flex flex-col sm:flex-row justify-between bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/50 dark:hover:bg-slate-700/80 p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 cursor-pointer"
         >
           <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs mb-1 sm:mb-0">Head Out Logged</span>
-          <span className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>{formatTimestamp(deliveryStartTime)} <TimeZoneBadge /></span>
-            <Edit2 size={14} className="text-slate-400 group-hover:text-indigo-500 transition-colors" />
+          <span className="font-bold text-slate-900 dark:text-white flex items-center">
+            {formatTimestamp(deliveryStartTime)} <TimeZoneBadge />
           </span>
         </button>
 
@@ -450,17 +481,15 @@ export const SummaryScreen = () => {
             key={idx}
             type="button"
             onClick={() => setFocusField('bodyOut')}
-            className="w-full text-left flex flex-col sm:flex-row justify-between bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-900/10 dark:hover:bg-rose-900/20 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center transition-colors border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 cursor-pointer group"
-            title="Tap to edit Body Out time"
+            className="w-full text-left flex flex-col sm:flex-row justify-between bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-900/10 dark:hover:bg-rose-900/20 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center transition-colors border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 cursor-pointer"
           >
             <span className="font-bold flex items-center gap-2 uppercase tracking-wider text-xs mb-2 sm:mb-0">
               Baby Out {idx > 0 ? `(${idx + 1})` : ''}
             </span>
             <span className="font-black flex flex-wrap items-center gap-3 sm:justify-end text-[1.1rem]">
               <span className="bg-rose-100 dark:bg-rose-900/40 px-3 rounded-lg text-rose-500">+{formatDuration(ts - deliveryStartTime)}</span>
-              <span className="flex items-center gap-2">
-                <span>{formatTimestamp(ts)} <TimeZoneBadge /></span>
-                <Edit2 size={14} className="text-rose-500/70 group-hover:text-rose-600 transition-colors" />
+              <span className="flex items-center">
+                {formatTimestamp(ts)} <TimeZoneBadge />
               </span>
             </span>
           </button>
