@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { format } from "date-fns";
 import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, Clock, ChevronDown, ChevronUp, Activity, Droplets } from "lucide-react";
 import { ApgarModal } from './ApgarModal';
 import { useAppContext } from '../context/AppProvider';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
+
+const MODAL_BACKDROP_CLASS =
+  'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-[2px]';
 
 const formatDuration = (start, end) => {
   if (!start || !end) return 'In Progress...';
@@ -47,6 +51,82 @@ const fromDatetimeLocal = (str) => {
   return Number.isNaN(parsed) ? null : parsed;
 };
 
+const AnchoredActionWarning = ({ warning, onClose }) => {
+  const [pos, setPos] = useState({ top: 80, left: 16, width: 320 });
+
+  useLayoutEffect(() => {
+    if (!warning) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardWidth = Math.min(340, vw - 24);
+    const estimatedHeight = 152;
+
+    if (warning.anchorEl && typeof warning.anchorEl.getBoundingClientRect === 'function') {
+      const rect = warning.anchorEl.getBoundingClientRect();
+      // Center horizontally over the clicked button, clamped to viewport
+      let left = rect.left + rect.width / 2 - cardWidth / 2;
+      left = Math.max(12, Math.min(left, vw - cardWidth - 12));
+
+      // Place directly over/slightly above the clicked button; flip below if near top edge
+      let top = rect.top - estimatedHeight / 2;
+      if (top < 12) {
+        top = Math.min(rect.bottom + 8, vh - estimatedHeight - 12);
+      } else {
+        top = Math.min(top, vh - estimatedHeight - 12);
+      }
+      setPos({ top, left, width: cardWidth });
+    } else {
+      setPos({
+        top: Math.max(12, (vh - estimatedHeight) / 2),
+        left: Math.max(12, (vw - cardWidth) / 2),
+        width: cardWidth,
+      });
+    }
+  }, [warning]);
+
+  if (!warning || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[10000] bg-slate-950/35"
+      onClick={onClose}
+    >
+      <div
+        style={{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${pos.width}px` }}
+        onClick={(e) => e.stopPropagation()}
+        className="fixed z-[10001] p-4 rounded-2xl bg-amber-50 dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 shadow-2xl"
+      >
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-950 dark:text-amber-100 font-bold leading-relaxed flex-1">
+            <div>
+              {warning.label} already has data.{' '}
+              {warning.actionType === 'now' ? 'Overwrite with Now?' : 'Clear this timestamp?'}
+            </div>
+            <div className="flex items-center gap-2 mt-3">
+              <button
+                type="button"
+                onClick={warning.onConfirm}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
+              >
+                {warning.actionType === 'now' ? 'Set to Now' : 'Clear'}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
 const EditSessionModal = ({ session, onClose, onSave }) => {
   const existingMilestones = session.milestones || {};
   const [headOut, setHeadOut] = useState(toDatetimeLocal(session.deliveryStartTime));
@@ -65,12 +145,14 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
     }
   };
 
-  const handleFieldAction = (label, actionType, currentValue, setter) => {
+  const handleFieldAction = (e, label, actionType, currentValue, setter) => {
+    const anchorEl = e?.currentTarget || null;
     const hasExistingData = Boolean(currentValue && String(currentValue).trim().length > 0);
     if (hasExistingData) {
       setPendingWarning({
         label,
         actionType,
+        anchorEl,
         onConfirm: () => {
           applyAction(actionType, setter);
           setPendingWarning(null);
@@ -104,7 +186,7 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => handleFieldAction(label, 'now', value, setter)}
+            onClick={(e) => handleFieldAction(e, label, 'now', value, setter)}
             className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
           >
             Now
@@ -112,7 +194,7 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
           {allowClear && (
             <button
               type="button"
-              onClick={() => handleFieldAction(label, 'clear', value, setter)}
+              onClick={(e) => handleFieldAction(e, label, 'clear', value, setter)}
               className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
             >
               Clear
@@ -129,42 +211,14 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
     </div>
   );
 
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm">
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className={MODAL_BACKDROP_CLASS}>
       <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative border border-slate-100 dark:border-slate-800">
         <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
           <Clock className="text-indigo-500" /> Edit Session & Milestones
         </h3>
-
-        {pendingWarning && (
-          <div className="mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80">
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
-                <div>
-                  {pendingWarning.label} already has a recorded timestamp. Are you sure you want to{' '}
-                  {pendingWarning.actionType === 'now' ? 'overwrite it with Now' : 'clear it'}?
-                </div>
-                <div className="flex items-center gap-2 mt-3">
-                  <button
-                    type="button"
-                    onClick={pendingWarning.onConfirm}
-                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
-                  >
-                    {pendingWarning.actionType === 'now' ? 'Yes, Set to Now' : 'Yes, Clear'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingWarning(null)}
-                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
-                  >
-                    Keep Existing
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="space-y-4 mb-7">
           {renderTimestampField('Head Out Time', headOut, setHeadOut, false)}
@@ -192,7 +246,13 @@ const EditSessionModal = ({ session, onClose, onSave }) => {
           </button>
         </div>
       </div>
-    </div>
+
+      <AnchoredActionWarning
+        warning={pendingWarning}
+        onClose={() => setPendingWarning(null)}
+      />
+    </div>,
+    document.body
   );
 };
 
@@ -575,8 +635,8 @@ export const HistoryTab = () => {
         </div>
       </div>
 
-      {modalState.isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm">
+      {modalState.isOpen && typeof document !== 'undefined' && createPortal(
+        <div className={MODAL_BACKDROP_CLASS}>
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800">
             <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
               {modalState.type === 'danger' ? (
@@ -610,7 +670,8 @@ export const HistoryTab = () => {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {fullEditModal.isOpen && (
