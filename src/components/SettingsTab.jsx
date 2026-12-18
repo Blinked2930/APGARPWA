@@ -1,9 +1,10 @@
+// src/components/SettingsTab.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { useAppContext } from '../context/AppProvider';
-import { Zap, Smartphone, Settings as SettingsIcon, CheckSquare, Bot, AlertTriangle, Type, RotateCcw, Save, Check, Layers, ChevronDown } from 'lucide-react';
+import { Zap, Smartphone, Settings as SettingsIcon, CheckSquare, Bot, AlertTriangle, Type, RotateCcw, Save, Check, Layers, ChevronDown, FastForward } from 'lucide-react';
 import { APGAR_CATEGORY_META } from '../utils/apgarLabels';
 
-export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
+export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough, onSkipWalkthrough }) => {
   const {
     visualFlash,
     toggleVisualFlash,
@@ -107,6 +108,15 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
     }
   };
 
+  const skipWalkthrough = () => {
+    setTourStep(0);
+    if (onSkipWalkthrough) {
+      onSkipWalkthrough();
+    } else if (onCompleteWalkthrough) {
+      onCompleteWalkthrough();
+    }
+  };
+
   const SettingRow = ({
     id,
     icon: Icon,
@@ -178,9 +188,22 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
         )}
 
         {tourActive && (
-          <button onClick={nextStep} className="mt-6 w-full py-3.5 rounded-xl bg-indigo-600 text-white font-black text-base shadow-lg shadow-indigo-500/20 active:scale-95 transition-all">
-            {tourStep === 3 ? "Finish Setup" : "Next Setting"}
-          </button>
+          <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={nextStep}
+              className="flex-1 py-3.5 rounded-xl bg-indigo-600 text-white font-black text-base shadow-lg shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer"
+            >
+              {tourStep === 3 ? "Finish Setup" : "Next Setting"}
+            </button>
+            <button
+              type="button"
+              onClick={skipWalkthrough}
+              className="px-5 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition-all cursor-pointer"
+            >
+              Skip Setup
+            </button>
+          </div>
         )}
       </div>
     );
@@ -191,11 +214,24 @@ export const SettingsTab = ({ isWalkthrough, onCompleteWalkthrough }) => {
 
       {tourStep > 0 && <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300" />}
 
-      <div className={`mb-6 sm:mb-8 flex items-center gap-3.5 px-1 transition-all duration-500 ${tourStep > 0 ? 'opacity-20 blur-sm relative z-30' : ''}`}>
-        <div className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
-          <SettingsIcon className="text-slate-500 dark:text-slate-400" size={24} />
+      <div className={`mb-6 sm:mb-8 flex items-center justify-between gap-3 px-1 transition-all duration-500 ${tourStep > 0 ? 'relative z-50' : ''}`}>
+        <div className="flex items-center gap-3.5">
+          <div className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+            <SettingsIcon className="text-slate-500 dark:text-slate-400" size={24} />
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">Settings</h2>
         </div>
-        <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">Settings</h2>
+
+        {tourStep > 0 && (
+          <button
+            type="button"
+            onClick={skipWalkthrough}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 shadow-sm cursor-pointer"
+          >
+            <FastForward size={14} />
+            <span>Skip Setup</span>
+          </button>
+        )}
       </div>
 
       <div className="flex flex-col gap-4 sm:gap-5">

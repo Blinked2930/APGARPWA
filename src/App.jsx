@@ -1,3 +1,4 @@
+// src/App.jsx
 import React, { useState, useEffect } from 'react';
 import { AppProvider, useAppContext } from './context/AppProvider';
 import { Stopwatch } from './components/Stopwatch';
@@ -20,7 +21,7 @@ const MainTimerView = () => {
     apgar5MinParams,
     activeAdditionalIntervals,
     ADDITIONAL_APGAR_INTERVALS,
-    addNextAdditionalApgarInterval,
+    addAdditionalApgarInterval,
     showMilestones,
     isRunning,
     elapsed,
@@ -61,15 +62,18 @@ const MainTimerView = () => {
       {apgar5MinParams && (
         <div className="w-full flex flex-col gap-3">
           {unaddedAdditional.length > 0 && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={addNextAdditionalApgarInterval}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700/80 font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation cursor-pointer"
-              >
-                <Plus size={15} strokeWidth={3} />
-                <span>Add {unaddedAdditional[0]}-Min APGAR</span>
-              </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {unaddedAdditional.map((iv) => (
+                <button
+                  key={iv}
+                  type="button"
+                  onClick={() => addAdditionalApgarInterval(iv)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700/80 font-black text-xs uppercase tracking-wider transition-all active:scale-95 touch-manipulation cursor-pointer"
+                >
+                  <Plus size={15} strokeWidth={3} />
+                  <span>Add {iv}-Min APGAR</span>
+                </button>
+              ))}
             </div>
           )}
           <SummaryScreen />
@@ -106,13 +110,32 @@ const AppContent = () => {
     setActiveTab('timer');
   };
 
+  const skipAllSetup = () => {
+    localStorage.setItem('tutorialCompleted', 'true');
+    localStorage.setItem('settingsTutorialCompleted', 'true');
+    localStorage.setItem('uiTourCompleted', 'true');
+    setShowBridge(false);
+    setFlow(prev => ({
+      ...prev,
+      tutorialDone: true,
+      settingsDone: true,
+      uiTourStep: 0,
+    }));
+    setActiveTab('timer');
+  };
+
   if (!flow.isStandalone) return <InstallScreen onBypass={() => setFlow({ ...flow, isStandalone: true })} />;
 
-  if (!flow.tutorialDone) return <TutorialScreen onComplete={() => {
-    localStorage.setItem('tutorialCompleted', 'true');
-    setFlow({ ...flow, tutorialDone: true });
-    setShowBridge(true);
-  }} />;
+  if (!flow.tutorialDone) return (
+    <TutorialScreen
+      onComplete={() => {
+        localStorage.setItem('tutorialCompleted', 'true');
+        setFlow({ ...flow, tutorialDone: true });
+        setShowBridge(true);
+      }}
+      onSkip={skipAllSetup}
+    />
+  );
 
   if (showBridge) return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-8 text-center transition-colors">
@@ -123,9 +146,22 @@ const AppContent = () => {
       <p className="text-slate-500 dark:text-slate-400 font-medium text-lg mb-10 max-w-xs leading-relaxed">
         Now let's quickly customize your BirthTimer settings to fit your workflow.
       </p>
-      <button onClick={() => setShowBridge(false)} className="w-full max-w-xs py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-500/20">
-        Setup Settings <ChevronRight strokeWidth={3} />
-      </button>
+      <div className="flex flex-col gap-3 w-full max-w-xs">
+        <button
+          type="button"
+          onClick={() => setShowBridge(false)}
+          className="w-full py-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-indigo-500/20 cursor-pointer"
+        >
+          Setup Settings <ChevronRight strokeWidth={3} />
+        </button>
+        <button
+          type="button"
+          onClick={skipAllSetup}
+          className="w-full py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-base transition-all cursor-pointer"
+        >
+          Skip Setup
+        </button>
+      </div>
     </div>
   );
 
@@ -151,11 +187,15 @@ const AppContent = () => {
 
         {currentTab === 'settings' && (
           <div className="flex-1 w-full">
-            <SettingsTab isWalkthrough={isSettingsTour} onCompleteWalkthrough={() => {
-              localStorage.setItem('settingsTutorialCompleted', 'true');
-              setFlow({ ...flow, settingsDone: true, uiTourStep: 1 });
-              setActiveTab('timer');
-            }} />
+            <SettingsTab
+              isWalkthrough={isSettingsTour}
+              onCompleteWalkthrough={() => {
+                localStorage.setItem('settingsTutorialCompleted', 'true');
+                setFlow({ ...flow, settingsDone: true, uiTourStep: 1 });
+                setActiveTab('timer');
+              }}
+              onSkipWalkthrough={skipAllSetup}
+            />
           </div>
         )}
       </div>

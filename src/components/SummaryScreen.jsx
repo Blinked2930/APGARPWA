@@ -1,7 +1,8 @@
+// src/components/SummaryScreen.jsx
 import React, { useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
-import { FileText, Edit2, CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
+import { FileText, Edit2, CheckCircle2, AlertTriangle, Clock, Plus } from 'lucide-react';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
 const MODAL_BACKDROP_CLASS =
@@ -254,7 +255,9 @@ export const SummaryScreen = () => {
     apgar10MinParams,
     apgar15MinParams,
     apgar20MinParams,
+    ADDITIONAL_APGAR_INTERVALS,
     activeAdditionalIntervals,
+    addAdditionalApgarInterval,
     milestones,
     stopDelivery,
     openApgarModal,
@@ -450,6 +453,10 @@ export const SummaryScreen = () => {
     { iv: 20, params: apgar20MinParams, box: 'bg-rose-50 dark:bg-rose-900/10', label: 'text-rose-800 dark:text-rose-300', num: 'text-rose-600 dark:text-rose-400', meta: 'text-rose-500/70' },
   ].filter((b) => activeAdditionalIntervals.includes(b.iv) || Boolean(b.params));
 
+  const missingAdditionalIntervals = ADDITIONAL_APGAR_INTERVALS.filter(
+    (iv) => !extendedBlocks.some((b) => b.iv === iv)
+  );
+
   return (
     <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 overflow-hidden relative z-10">
       <div className="mb-6 flex items-center justify-center">
@@ -549,6 +556,22 @@ export const SummaryScreen = () => {
             {renderDetailedScores(params)}
           </div>
         ))}
+
+        {missingAdditionalIntervals.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            {missingAdditionalIntervals.map((iv) => (
+              <button
+                key={iv}
+                type="button"
+                onClick={() => addAdditionalApgarInterval(iv)}
+                className="py-3.5 px-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 dark:bg-slate-900/50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-dashed border-slate-300 dark:border-slate-700 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              >
+                <Plus size={15} strokeWidth={3} />
+                <span>Add {iv}-Min APGAR</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <button
