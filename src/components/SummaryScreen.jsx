@@ -7,6 +7,15 @@ import { getApgarCategoryLabel } from '../utils/apgarLabels';
 const MODAL_BACKDROP_CLASS =
   'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-[2px]';
 
+const FIELD_META = {
+  headOut: { label: 'Head Out Time', allowClear: false },
+  bodyOut: { label: 'Body Out Time', allowClear: true },
+  rom: { label: 'ROM (Membranes Ruptured)', allowClear: true },
+  crown: { label: 'Crowning', allowClear: true },
+  firstCry: { label: 'First Cry', allowClear: true },
+  placenta: { label: 'Placenta Delivered', allowClear: true },
+};
+
 const toDatetimeLocal = (timestamp) => {
   if (!timestamp) return '';
   const date = new Date(timestamp);
@@ -93,137 +102,109 @@ const AnchoredActionWarning = ({ warning, onClose }) => {
   );
 };
 
-const EditSummaryTimesModal = ({
-  deliveryStartTime,
+const EditSingleFieldModal = ({
+  fieldKey,
+  initialTimestamp,
   bodyOutTimes,
-  milestones,
-  focusField = null,
+  deliveryStartTime,
   onClose,
   onSave,
 }) => {
-  const existingMilestones = milestones || {};
-  const [headOut, setHeadOut] = useState(toDatetimeLocal(deliveryStartTime));
-  const [bodyOut, setBodyOut] = useState(bodyOutTimes?.[0] ? toDatetimeLocal(bodyOutTimes[0]) : '');
-  const [rom, setRom] = useState(toDatetimeLocal(existingMilestones.rom));
-  const [crown, setCrown] = useState(toDatetimeLocal(existingMilestones.crown));
-  const [firstCry, setFirstCry] = useState(toDatetimeLocal(existingMilestones.firstCry));
-  const [placenta, setPlacenta] = useState(toDatetimeLocal(existingMilestones.placenta));
+  const meta = FIELD_META[fieldKey] || { label: 'Timestamp', allowClear: true };
+  const [value, setValue] = useState(toDatetimeLocal(initialTimestamp));
   const [pendingWarning, setPendingWarning] = useState(null);
 
-  const applyAction = (actionType, setter) => {
+  const applyAction = (actionType) => {
     if (actionType === 'now') {
-      setter(toDatetimeLocal(Date.now()));
+      setValue(toDatetimeLocal(Date.now()));
     } else if (actionType === 'clear') {
-      setter('');
+      setValue('');
     }
   };
 
-  const handleFieldAction = (e, label, actionType, currentValue, setter) => {
+  const handleFieldAction = (e, actionType) => {
     const anchorEl = e?.currentTarget || null;
-    const hasExistingData = Boolean(currentValue && String(currentValue).trim().length > 0);
+    const hasExistingData = Boolean(value && String(value).trim().length > 0);
     if (hasExistingData) {
       setPendingWarning({
-        label,
+        label: meta.label,
         actionType,
         anchorEl,
         onConfirm: () => {
-          applyAction(actionType, setter);
+          applyAction(actionType);
           setPendingWarning(null);
         },
       });
       return;
     }
-    applyAction(actionType, setter);
+    applyAction(actionType);
   };
 
   const handleSave = () => {
-    const nextHeadOut = fromDatetimeLocal(headOut) || deliveryStartTime;
-    const nextBodyOutTs = fromDatetimeLocal(bodyOut);
-    const nextBodyOutList = nextBodyOutTs
-      ? [nextBodyOutTs, ...(bodyOutTimes?.slice(1) || [])]
-      : [];
+    const parsedTs = fromDatetimeLocal(value);
+
+    if (fieldKey === 'headOut') {
+      onSave({
+        nextDeliveryStartTime: parsedTs || deliveryStartTime,
+      });
+      return;
+    }
+
+    if (fieldKey === 'bodyOut') {
+      const rest = Array.isArray(bodyOutTimes) ? bodyOutTimes.slice(1) : [];
+      const nextBodyOutTimes = parsedTs ? [parsedTs, ...rest] : rest;
+      onSave({
+        nextBodyOutTimes,
+      });
+      return;
+    }
 
     onSave({
-      nextDeliveryStartTime: nextHeadOut,
-      nextBodyOutTimes: nextBodyOutList,
       nextMilestones: {
-        rom: fromDatetimeLocal(rom),
-        crown: fromDatetimeLocal(crown),
-        firstCry: fromDatetimeLocal(firstCry),
-        placenta: fromDatetimeLocal(placenta),
+        [fieldKey]: parsedTs,
       },
     });
   };
-
-  const fields = [
-    { key: 'headOut', label: 'Head Out Time', value: headOut, setter: setHeadOut, allowClear: false },
-    { key: 'bodyOut', label: 'Body Out Time', value: bodyOut, setter: setBodyOut, allowClear: true },
-    { key: 'rom', label: 'ROM (Membranes Ruptured)', value: rom, setter: setRom, allowClear: true },
-    { key: 'crown', label: 'Crowning', value: crown, setter: setCrown, allowClear: true },
-    { key: 'firstCry', label: 'First Cry', value: firstCry, setter: setFirstCry, allowClear: true },
-    { key: 'placenta', label: 'Placenta Delivered', value: placenta, setter: setPlacenta, allowClear: true },
-  ];
-
-  const orderedFields = focusField
-    ? [
-        ...fields.filter((f) => f.key === focusField),
-        ...fields.filter((f) => f.key !== focusField),
-      ]
-    : fields;
 
   if (typeof document === 'undefined') return null;
 
   return createPortal(
     <div className={MODAL_BACKDROP_CLASS}>
-      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative border border-slate-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full shadow-2xl relative border border-slate-100 dark:border-slate-800">
         <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
-          <Clock className="text-indigo-500" /> Edit Timestamp
+          <Clock className="text-indigo-500" /> Edit {meta.label}
         </h3>
 
-        <div className="space-y-4 mb-7">
-          {orderedFields.map((field) => {
-            const isFocused = focusField === field.key;
-            return (
-              <div
-                key={field.key}
-                className={
-                  isFocused
-                    ? 'p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70'
-                    : ''
-                }
+        <div className="mb-7">
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">
+              {meta.label}
+            </label>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleFieldAction(e, 'now')}
+                className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">
-                    {field.label}
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => handleFieldAction(e, field.label, 'now', field.value, field.setter)}
-                      className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
-                    >
-                      Now
-                    </button>
-                    {field.allowClear && (
-                      <button
-                        type="button"
-                        onClick={(e) => handleFieldAction(e, field.label, 'clear', field.value, field.setter)}
-                        className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <input
-                  type="datetime-local"
-                  value={field.value}
-                  onChange={(e) => field.setter(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-                />
-              </div>
-            );
-          })}
+                Now
+              </button>
+              {meta.allowClear && (
+                <button
+                  type="button"
+                  onClick={(e) => handleFieldAction(e, 'clear')}
+                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+          <input
+            type="datetime-local"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+          />
         </div>
 
         <div className="flex flex-col gap-3 w-full">
@@ -271,9 +252,15 @@ export const SummaryScreen = () => {
     customApgarLabels
   } = useAppContext();
 
-  const [focusField, setFocusField] = useState(null);
+  const [editingField, setEditingField] = useState(null);
 
   if (!deliveryStartTime) return null;
+
+  const getInitialTimestampForField = (fieldKey) => {
+    if (fieldKey === 'headOut') return deliveryStartTime;
+    if (fieldKey === 'bodyOut') return bodyOutTimes?.[0] || null;
+    return milestones?.[fieldKey] || null;
+  };
 
   const formatTimestamp = (ts) => {
     if (!ts) return '';
@@ -322,7 +309,7 @@ export const SummaryScreen = () => {
     return (
       <button
         type="button"
-        onClick={() => setFocusField(fieldKey)}
+        onClick={() => setEditingField(fieldKey)}
         className={`w-full text-left flex flex-col sm:flex-row justify-between p-4 sm:p-5 rounded-2xl items-start sm:items-center transition-colors border cursor-pointer ${
           hasValue
             ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
@@ -359,7 +346,7 @@ export const SummaryScreen = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => setFocusField('firstCry')}
+          onClick={() => setEditingField('firstCry')}
           className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border cursor-pointer ${
             cryTs
               ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
@@ -388,7 +375,7 @@ export const SummaryScreen = () => {
 
         <button
           type="button"
-          onClick={() => setFocusField('placenta')}
+          onClick={() => setEditingField('placenta')}
           className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border cursor-pointer ${
             placentaTs
               ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
@@ -467,7 +454,7 @@ export const SummaryScreen = () => {
 
         <button
           type="button"
-          onClick={() => setFocusField('headOut')}
+          onClick={() => setEditingField('headOut')}
           className="w-full text-left flex flex-col sm:flex-row justify-between bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/50 dark:hover:bg-slate-700/80 p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 cursor-pointer"
         >
           <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs mb-1 sm:mb-0">Head Out Logged</span>
@@ -480,7 +467,7 @@ export const SummaryScreen = () => {
           <button
             key={idx}
             type="button"
-            onClick={() => setFocusField('bodyOut')}
+            onClick={() => setEditingField('bodyOut')}
             className="w-full text-left flex flex-col sm:flex-row justify-between bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-900/10 dark:hover:bg-rose-900/20 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center transition-colors border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 cursor-pointer"
           >
             <span className="font-bold flex items-center gap-2 uppercase tracking-wider text-xs mb-2 sm:mb-0">
@@ -563,16 +550,16 @@ export const SummaryScreen = () => {
         <span>FINISH</span>
       </button>
 
-      {focusField && (
-        <EditSummaryTimesModal
-          deliveryStartTime={deliveryStartTime}
+      {editingField && (
+        <EditSingleFieldModal
+          fieldKey={editingField}
+          initialTimestamp={getInitialTimestampForField(editingField)}
           bodyOutTimes={bodyOutTimes}
-          milestones={milestones}
-          focusField={focusField}
-          onClose={() => setFocusField(null)}
+          deliveryStartTime={deliveryStartTime}
+          onClose={() => setEditingField(null)}
           onSave={(payload) => {
             updateActiveSessionTimes(payload);
-            setFocusField(null);
+            setEditingField(null);
           }}
         />
       )}
