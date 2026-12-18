@@ -15,15 +15,21 @@ import { TutorialScreen } from './components/TutorialScreen';
 import { UiTour } from './components/UiTour';
 import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
 
-const isIntervalFinished = (params) => Boolean(params && !params.inProgress);
+const isIntervalFinished = (params) => {
+  if (!params) return false;
+  if (params.skipped) return true;
+  return !params.inProgress;
+};
 
 const MainTimerView = () => {
   const {
     bodyOutTimes,
+    apgar1MinParams,
     apgar5MinParams,
     apgar10MinParams,
     apgar15MinParams,
     apgar20MinParams,
+    apgarParamsByInterval,
     activeAdditionalIntervals = [],
     showMilestones,
     isRunning,
@@ -34,10 +40,11 @@ const MainTimerView = () => {
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
 
   const paramsByInterval = {
-    5: apgar5MinParams,
-    10: apgar10MinParams,
-    15: apgar15MinParams,
-    20: apgar20MinParams,
+    1: apgar1MinParams ?? apgarParamsByInterval?.[1] ?? null,
+    5: apgar5MinParams ?? apgarParamsByInterval?.[5] ?? null,
+    10: apgar10MinParams ?? apgarParamsByInterval?.[10] ?? null,
+    15: apgar15MinParams ?? apgarParamsByInterval?.[15] ?? null,
+    20: apgar20MinParams ?? apgarParamsByInterval?.[20] ?? null,
   };
 
   const activeExtendedIntervals = [10, 15, 20].filter(
@@ -49,7 +56,8 @@ const MainTimerView = () => {
     : 5;
 
   const isSummaryReady =
-    isIntervalFinished(apgar5MinParams) &&
+    isIntervalFinished(paramsByInterval[1]) &&
+    isIntervalFinished(paramsByInterval[5]) &&
     activeExtendedIntervals.every((iv) => isIntervalFinished(paramsByInterval[iv])) &&
     isIntervalFinished(paramsByInterval[finalInterval]);
 
