@@ -83,14 +83,14 @@ const AnchoredActionWarning = ({ warning, onClose }) => {
               <button
                 type="button"
                 onClick={warning.onConfirm}
-                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] touch-manipulation cursor-pointer"
               >
                 {warning.actionType === 'now' ? 'Set to Now' : 'Clear'}
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] touch-manipulation cursor-pointer"
               >
                 Cancel
               </button>
@@ -192,7 +192,7 @@ const EditSingleFieldModal = ({
               <button
                 type="button"
                 onClick={(e) => handleFieldAction(e, 'now')}
-                className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors touch-manipulation cursor-pointer"
               >
                 Now
               </button>
@@ -200,7 +200,7 @@ const EditSingleFieldModal = ({
                 <button
                   type="button"
                   onClick={(e) => handleFieldAction(e, 'clear')}
-                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors touch-manipulation cursor-pointer"
                 >
                   Clear
                 </button>
@@ -229,7 +229,7 @@ const EditSingleFieldModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all cursor-pointer"
+            className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all touch-manipulation cursor-pointer"
           >
             Cancel
           </button>
@@ -269,10 +269,12 @@ export const SummaryScreen = () => {
 
   if (!deliveryStartTime) return null;
 
+  const safeMilestones = milestones || {};
+
   const getInitialTimestampForField = (fieldKey) => {
     if (fieldKey === 'headOut') return deliveryStartTime;
     if (fieldKey === 'bodyOut') return bodyOutTimes?.[0] || null;
-    return milestones?.[fieldKey] || null;
+    return safeMilestones[fieldKey] || null;
   };
 
   const formatTimestamp = (ts) => {
@@ -322,8 +324,12 @@ export const SummaryScreen = () => {
     return (
       <button
         type="button"
-        onClick={() => setEditingField(fieldKey)}
-        className={`w-full text-left flex flex-col sm:flex-row justify-between p-4 sm:p-5 rounded-2xl items-start sm:items-center transition-colors border cursor-pointer ${
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setEditingField(fieldKey);
+        }}
+        className={`relative z-10 w-full text-left flex flex-col sm:flex-row justify-between p-4 sm:p-5 rounded-2xl items-start sm:items-center transition-colors border touch-manipulation cursor-pointer ${
           hasValue
             ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
             : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
@@ -352,15 +358,19 @@ export const SummaryScreen = () => {
   };
 
   const renderCryAndPlacentaPair = () => {
-    const cryTs = milestones?.firstCry;
-    const placentaTs = milestones?.placenta;
+    const cryTs = safeMilestones.firstCry;
+    const placentaTs = safeMilestones.placenta;
 
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 relative z-10">
         <button
           type="button"
-          onClick={() => setEditingField('firstCry')}
-          className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border cursor-pointer ${
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setEditingField('firstCry');
+          }}
+          className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border touch-manipulation cursor-pointer ${
             cryTs
               ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
               : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
@@ -388,8 +398,12 @@ export const SummaryScreen = () => {
 
         <button
           type="button"
-          onClick={() => setEditingField('placenta')}
-          className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border cursor-pointer ${
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setEditingField('placenta');
+          }}
+          className={`text-left flex flex-col justify-between p-4 sm:p-5 rounded-2xl gap-1.5 transition-colors border touch-manipulation cursor-pointer ${
             placentaTs
               ? 'bg-emerald-50 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/80 dark:border-emerald-800/40'
               : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
@@ -458,21 +472,25 @@ export const SummaryScreen = () => {
   );
 
   return (
-    <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 overflow-hidden relative z-10">
+    <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 relative z-10">
       <div className="mb-6 flex items-center justify-center">
         <h3 className="text-2xl font-black flex items-center justify-center gap-2 text-slate-800 dark:text-slate-100">
           <FileText className="text-sky-500" strokeWidth={2.5} /> Birth Summary
         </h3>
       </div>
 
-      <div className="space-y-4 text-lg">
-        <MilestoneTile fieldKey="rom" label="ROM (Membranes Ruptured)" ts={milestones?.rom} icon="💧" />
-        <MilestoneTile fieldKey="crown" label="Crowning" ts={milestones?.crown} icon="👑" />
+      <div className="space-y-4 text-lg relative z-10">
+        <MilestoneTile fieldKey="rom" label="ROM (Membranes Ruptured)" ts={safeMilestones.rom} icon="💧" />
+        <MilestoneTile fieldKey="crown" label="Crowning" ts={safeMilestones.crown} icon="👑" />
 
         <button
           type="button"
-          onClick={() => setEditingField('headOut')}
-          className="w-full text-left flex flex-col sm:flex-row justify-between bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/50 dark:hover:bg-slate-700/80 p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 cursor-pointer"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setEditingField('headOut');
+          }}
+          className="relative z-10 w-full text-left flex flex-col sm:flex-row justify-between bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/50 dark:hover:bg-slate-700/80 p-5 rounded-2xl items-start sm:items-center transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-600 touch-manipulation cursor-pointer"
         >
           <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs mb-1 sm:mb-0">Head Out Logged</span>
           <span className="font-bold text-slate-900 dark:text-white flex items-center">
@@ -484,8 +502,12 @@ export const SummaryScreen = () => {
           <button
             key={idx}
             type="button"
-            onClick={() => setEditingField('bodyOut')}
-            className="w-full text-left flex flex-col sm:flex-row justify-between bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-900/10 dark:hover:bg-rose-900/20 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center transition-colors border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 cursor-pointer"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setEditingField('bodyOut');
+            }}
+            className="relative z-10 w-full text-left flex flex-col sm:flex-row justify-between bg-rose-50 hover:bg-rose-100/80 dark:bg-rose-900/10 dark:hover:bg-rose-900/20 p-5 rounded-2xl text-rose-600 dark:text-rose-400 items-start sm:items-center transition-colors border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 touch-manipulation cursor-pointer"
           >
             <span className="font-bold flex items-center gap-2 uppercase tracking-wider text-xs mb-2 sm:mb-0">
               Baby Out {idx > 0 ? `(${idx + 1})` : ''}
@@ -512,7 +534,7 @@ export const SummaryScreen = () => {
                     Logged: {formatTimestamp(apgar1MinParams.timeCompleted)}
                   </div>
                 </div>
-                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(1); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-violet-600 transition-colors self-start sm:self-center cursor-pointer"><Edit2 size={20} /></button>
+                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(1); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-violet-600 transition-colors self-start sm:self-center touch-manipulation cursor-pointer"><Edit2 size={20} /></button>
               </div>
             </div>
             {renderDetailedScores(apgar1MinParams)}
@@ -530,7 +552,7 @@ export const SummaryScreen = () => {
                     Logged: {formatTimestamp(apgar5MinParams.timeCompleted)}
                   </div>
                 </div>
-                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(5); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-sky-600 transition-colors self-start sm:self-center cursor-pointer"><Edit2 size={20} /></button>
+                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(5); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-sky-600 transition-colors self-start sm:self-center touch-manipulation cursor-pointer"><Edit2 size={20} /></button>
               </div>
             </div>
             {renderDetailedScores(apgar5MinParams)}
@@ -550,7 +572,7 @@ export const SummaryScreen = () => {
                     </div>
                   )}
                 </div>
-                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(iv); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-indigo-600 transition-colors self-start sm:self-center cursor-pointer"><Edit2 size={20} /></button>
+                <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); openApgarModal(iv); }} className="p-3 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-indigo-600 transition-colors self-start sm:self-center touch-manipulation cursor-pointer"><Edit2 size={20} /></button>
               </div>
             </div>
             {renderDetailedScores(params)}
@@ -558,13 +580,13 @@ export const SummaryScreen = () => {
         ))}
 
         {missingAdditionalIntervals.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 relative z-10">
             {missingAdditionalIntervals.map((iv) => (
               <button
                 key={iv}
                 type="button"
                 onClick={() => addAdditionalApgarInterval(iv)}
-                className="py-3.5 px-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 dark:bg-slate-900/50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-dashed border-slate-300 dark:border-slate-700 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                className="py-3.5 px-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 dark:bg-slate-900/50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 border border-dashed border-slate-300 dark:border-slate-700 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all active:scale-95 touch-manipulation cursor-pointer"
               >
                 <Plus size={15} strokeWidth={3} />
                 <span>Add {iv}-Min APGAR</span>
