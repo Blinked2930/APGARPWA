@@ -15,10 +15,16 @@ import { TutorialScreen } from './components/TutorialScreen';
 import { UiTour } from './components/UiTour';
 import { Clock, BookCopy, Settings as SettingsIcon, ChevronRight } from 'lucide-react';
 
+const isIntervalFinished = (params) => Boolean(params && !params.inProgress);
+
 const MainTimerView = () => {
   const {
     bodyOutTimes,
     apgar5MinParams,
+    apgar10MinParams,
+    apgar15MinParams,
+    apgar20MinParams,
+    activeAdditionalIntervals = [],
     showMilestones,
     isRunning,
     elapsed,
@@ -27,13 +33,33 @@ const MainTimerView = () => {
 
   const hasStarted = Boolean(isRunning || startTime || (elapsed && elapsed > 0) || bodyOutTimes.length > 0);
 
+  const paramsByInterval = {
+    5: apgar5MinParams,
+    10: apgar10MinParams,
+    15: apgar15MinParams,
+    20: apgar20MinParams,
+  };
+
+  const activeExtendedIntervals = [10, 15, 20].filter(
+    (iv) => activeAdditionalIntervals.includes(iv) || Boolean(paramsByInterval[iv])
+  );
+
+  const finalInterval = activeExtendedIntervals.length > 0
+    ? Math.max(...activeExtendedIntervals)
+    : 5;
+
+  const isSummaryReady =
+    isIntervalFinished(apgar5MinParams) &&
+    activeExtendedIntervals.every((iv) => isIntervalFinished(paramsByInterval[iv])) &&
+    isIntervalFinished(paramsByInterval[finalInterval]);
+
   return (
     <div
       className={`flex-1 w-full max-w-2xl flex flex-col items-center px-3 sm:px-4 mx-auto relative z-20 ${
         hasStarted ? 'justify-start gap-3 sm:gap-4' : 'justify-center gap-3 sm:gap-4'
       }`}
     >
-      {showMilestones && !apgar5MinParams && (
+      {showMilestones && !isSummaryReady && (
         <div className="w-full">
           <MilestoneStrip />
         </div>
@@ -43,7 +69,7 @@ const MainTimerView = () => {
         <Stopwatch />
       </div>
 
-      {!apgar5MinParams && (
+      {!isSummaryReady && (
         <div className="w-full flex flex-col gap-2.5 sm:gap-3">
           <div className="w-full grid grid-cols-4 sm:grid-cols-5 gap-2.5 sm:gap-3">
             <div className="col-span-1 h-[5rem] sm:h-[6rem]"><AudioToggle /></div>
@@ -53,7 +79,7 @@ const MainTimerView = () => {
         </div>
       )}
 
-      {apgar5MinParams && (
+      {isSummaryReady && (
         <div className="w-full flex flex-col gap-3">
           <SummaryScreen />
         </div>
