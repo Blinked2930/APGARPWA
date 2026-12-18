@@ -37,23 +37,6 @@ const formatTimestamp = (ts, recordedTimeZone) => {
   return d.toLocaleTimeString([], options);
 };
 
-const TimeZoneBadge = ({ recordedTimeZone, show = true }) => {
-  if (!show) return null;
-  let formatted = '';
-  try {
-    const options = { timeZoneName: 'short' };
-    if (recordedTimeZone) options.timeZone = recordedTimeZone;
-    formatted = new Date().toLocaleTimeString('en-us', options).split(' ').pop();
-  } catch (e) {
-    formatted = new Date().toLocaleTimeString('en-us', { timeZoneName: 'short' }).split(' ').pop();
-  }
-  return (
-    <span className="ml-2 text-xs bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 rounded px-2 py-0.5 font-bold tracking-wider">
-      {formatted}
-    </span>
-  );
-};
-
 const MilestoneTile = ({ fieldKey, label, ts, icon, recordedTimeZone, onSelect }) => {
   const hasValue = Boolean(ts);
   return (
@@ -80,11 +63,7 @@ const MilestoneTile = ({ fieldKey, label, ts, icon, recordedTimeZone, onSelect }
         <span className="text-base">{icon}</span> {label}
       </span>
       <span className="font-bold text-slate-900 dark:text-white flex items-center">
-        {hasValue ? (
-          <>
-            {formatTimestamp(ts, recordedTimeZone)} <TimeZoneBadge recordedTimeZone={recordedTimeZone} />
-          </>
-        ) : (
+        {hasValue ? formatTimestamp(ts, recordedTimeZone) : (
           <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
         )}
       </span>
@@ -325,7 +304,7 @@ export const SummaryScreen = () => {
     stopDelivery,
     openApgarModal,
     updateActiveSessionTimes,
-    customApgarLabels
+    customApgarLabels,
   } = useAppContext();
 
   const [editingField, setEditingField] = useState(null);
@@ -390,11 +369,7 @@ export const SummaryScreen = () => {
             <span className="text-base">🗣️</span> First Cry
           </span>
           <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
-            {cryTs ? (
-              <>
-                {formatTimestamp(cryTs, recordedTimeZone)} <TimeZoneBadge recordedTimeZone={recordedTimeZone} />
-              </>
-            ) : (
+            {cryTs ? formatTimestamp(cryTs, recordedTimeZone) : (
               <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
             )}
           </span>
@@ -423,11 +398,7 @@ export const SummaryScreen = () => {
             <span className="text-base">🩸</span> Placenta Delivered
           </span>
           <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white flex items-center">
-            {placentaTs ? (
-              <>
-                {formatTimestamp(placentaTs, recordedTimeZone)} <TimeZoneBadge recordedTimeZone={recordedTimeZone} />
-              </>
-            ) : (
+            {placentaTs ? formatTimestamp(placentaTs, recordedTimeZone) : (
               <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
             )}
           </span>
@@ -512,7 +483,7 @@ export const SummaryScreen = () => {
         >
           <span className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs mb-1 sm:mb-0">Head Out Logged</span>
           <span className="font-bold text-slate-900 dark:text-white flex items-center">
-            {formatTimestamp(deliveryStartTime, recordedTimeZone)} <TimeZoneBadge recordedTimeZone={recordedTimeZone} />
+            {formatTimestamp(deliveryStartTime, recordedTimeZone)}
           </span>
         </button>
 
@@ -533,7 +504,7 @@ export const SummaryScreen = () => {
             <span className="font-black flex flex-wrap items-center gap-3 sm:justify-end text-[1.1rem]">
               <span className="bg-rose-100 dark:bg-rose-900/40 px-3 rounded-lg text-rose-500">+{formatDuration(ts - deliveryStartTime)}</span>
               <span className="flex items-center">
-                {formatTimestamp(ts, recordedTimeZone)} <TimeZoneBadge recordedTimeZone={recordedTimeZone} />
+                {formatTimestamp(ts, recordedTimeZone)}
               </span>
             </span>
           </button>
