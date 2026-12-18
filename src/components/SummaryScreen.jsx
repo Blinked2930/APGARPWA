@@ -111,7 +111,11 @@ const EditSingleFieldModal = ({
   onSave,
 }) => {
   const meta = FIELD_META[fieldKey] || { label: 'Timestamp', allowClear: true };
-  const [value, setValue] = useState(toDatetimeLocal(initialTimestamp));
+  const wasInitiallyEmpty = !initialTimestamp;
+  const [value, setValue] = useState(() =>
+    initialTimestamp ? toDatetimeLocal(initialTimestamp) : toDatetimeLocal(Date.now())
+  );
+  const [hasTouchedValue, setHasTouchedValue] = useState(false);
   const [pendingWarning, setPendingWarning] = useState(null);
 
   const applyAction = (actionType) => {
@@ -120,11 +124,14 @@ const EditSingleFieldModal = ({
     } else if (actionType === 'clear') {
       setValue('');
     }
+    setHasTouchedValue(true);
   };
 
   const handleFieldAction = (e, actionType) => {
     const anchorEl = e?.currentTarget || null;
-    const hasExistingData = Boolean(value && String(value).trim().length > 0);
+    const hasExistingData =
+      Boolean(value && String(value).trim().length > 0) &&
+      (!wasInitiallyEmpty || hasTouchedValue);
     if (hasExistingData) {
       setPendingWarning({
         label: meta.label,
@@ -202,7 +209,10 @@ const EditSingleFieldModal = ({
           <input
             type="datetime-local"
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setHasTouchedValue(true);
+            }}
             className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
           />
         </div>
