@@ -1,5 +1,5 @@
 // src/components/SummaryScreen.jsx
-import React, { useState, useLayoutEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
 import { FileText, Edit2, CheckCircle2, AlertTriangle, Clock, Plus } from 'lucide-react';
@@ -71,68 +71,37 @@ const MilestoneTile = ({ fieldKey, label, ts, icon, recordedTimeZone, onSelect }
   );
 };
 
-const AnchoredActionWarning = ({ warning, onClose }) => {
-  const [pos, setPos] = useState({ top: 80, left: 16, width: 320 });
-
-  useLayoutEffect(() => {
-    if (!warning) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const cardWidth = Math.min(340, vw - 24);
-    const estimatedHeight = 152;
-
-    if (warning.anchorEl && typeof warning.anchorEl.getBoundingClientRect === 'function') {
-      const rect = warning.anchorEl.getBoundingClientRect();
-      let left = rect.left + rect.width / 2 - cardWidth / 2;
-      left = Math.max(12, Math.min(left, vw - cardWidth - 12));
-
-      let top = rect.top - estimatedHeight / 2;
-      if (top < 12) {
-        top = Math.min(rect.bottom + 8, vh - estimatedHeight - 12);
-      } else {
-        top = Math.min(top, vh - estimatedHeight - 12);
-      }
-      setPos({ top, left, width: cardWidth });
-    } else {
-      setPos({
-        top: Math.max(12, (vh - estimatedHeight) / 2),
-        left: Math.max(12, (vw - cardWidth) / 2),
-        width: cardWidth,
-      });
-    }
-  }, [warning]);
-
+const CenteredActionWarning = ({ warning, onClose }) => {
   if (!warning || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] bg-slate-950/35"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
-        style={{ top: `${pos.top}px`, left: `${pos.left}px`, width: `${pos.width}px` }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed z-[10001] p-4 rounded-2xl bg-amber-50 dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 shadow-2xl"
+        className="w-full max-w-sm p-5 rounded-2xl bg-amber-50 dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 shadow-2xl"
       >
-        <div className="flex items-start gap-2.5">
-          <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-950 dark:text-amber-100 font-bold leading-relaxed flex-1">
+        <div className="flex items-start gap-3">
+          <AlertTriangle size={20} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-sm text-amber-950 dark:text-amber-100 font-bold leading-relaxed flex-1">
             <div>
               {warning.label} already has data.{' '}
               {warning.actionType === 'now' ? 'Overwrite with Now?' : 'Clear this timestamp?'}
             </div>
-            <div className="flex items-center gap-2 mt-3">
+            <div className="flex items-center gap-2.5 mt-4">
               <button
                 type="button"
                 onClick={warning.onConfirm}
-                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-[11px] touch-manipulation cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs touch-manipulation cursor-pointer"
               >
                 {warning.actionType === 'now' ? 'Set to Now' : 'Clear'}
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-[11px] touch-manipulation cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs touch-manipulation cursor-pointer"
               >
                 Cancel
               </button>
@@ -170,8 +139,7 @@ const EditSingleFieldModal = ({
     setHasTouchedValue(true);
   };
 
-  const handleFieldAction = (e, actionType) => {
-    const anchorEl = e?.currentTarget || null;
+  const handleFieldAction = (actionType) => {
     const hasExistingData =
       Boolean(value && String(value).trim().length > 0) &&
       (!wasInitiallyEmpty || hasTouchedValue);
@@ -179,7 +147,6 @@ const EditSingleFieldModal = ({
       setPendingWarning({
         label: meta.label,
         actionType,
-        anchorEl,
         onConfirm: () => {
           applyAction(actionType);
           setPendingWarning(null);
@@ -233,7 +200,7 @@ const EditSingleFieldModal = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={(e) => handleFieldAction(e, 'now')}
+                onClick={() => handleFieldAction('now')}
                 className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors touch-manipulation cursor-pointer"
               >
                 Now
@@ -241,7 +208,7 @@ const EditSingleFieldModal = ({
               {meta.allowClear && (
                 <button
                   type="button"
-                  onClick={(e) => handleFieldAction(e, 'clear')}
+                  onClick={() => handleFieldAction('clear')}
                   className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors touch-manipulation cursor-pointer"
                 >
                   Clear
@@ -278,7 +245,7 @@ const EditSingleFieldModal = ({
         </div>
       </div>
 
-      <AnchoredActionWarning
+      <CenteredActionWarning
         warning={pendingWarning}
         onClose={() => setPendingWarning(null)}
       />
