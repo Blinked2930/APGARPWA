@@ -100,7 +100,7 @@ const CenteredActionWarning = ({ warning, onClose }) => {
           </h3>
           <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
             {isClear
-              ? 'This will remove the recorded timestamp for this milestone.'
+              ? 'This will remove and save the cleared timestamp for this milestone.'
               : 'This will replace the existing timestamp with the current time.'}
           </p>
 
@@ -147,13 +147,38 @@ const EditSingleFieldModal = ({
   const [hasTouchedValue, setHasTouchedValue] = useState(false);
   const [pendingWarning, setPendingWarning] = useState(null);
 
+  const buildSavePayload = (parsedTs) => {
+    if (fieldKey === 'headOut') {
+      return {
+        nextDeliveryStartTime: parsedTs || deliveryStartTime,
+      };
+    }
+
+    if (fieldKey === 'bodyOut') {
+      const rest = Array.isArray(bodyOutTimes) ? bodyOutTimes.slice(1) : [];
+      const nextBodyOutTimes = parsedTs ? [parsedTs, ...rest] : rest;
+      return {
+        nextBodyOutTimes,
+      };
+    }
+
+    return {
+      nextMilestones: {
+        [fieldKey]: parsedTs,
+      },
+    };
+  };
+
   const applyAction = (actionType) => {
     if (actionType === 'now') {
       setValue(toDatetimeLocal(Date.now()));
+      setHasTouchedValue(true);
     } else if (actionType === 'clear') {
       setValue('');
+      setHasTouchedValue(true);
+      onSave(buildSavePayload(null));
+      onClose();
     }
-    setHasTouchedValue(true);
   };
 
   const handleFieldAction = (actionType) => {
@@ -165,8 +190,8 @@ const EditSingleFieldModal = ({
         label: meta.label,
         actionType,
         onConfirm: () => {
-          applyAction(actionType);
           setPendingWarning(null);
+          applyAction(actionType);
         },
       });
       return;
@@ -176,28 +201,7 @@ const EditSingleFieldModal = ({
 
   const handleSave = () => {
     const parsedTs = fromDatetimeLocal(value);
-
-    if (fieldKey === 'headOut') {
-      onSave({
-        nextDeliveryStartTime: parsedTs || deliveryStartTime,
-      });
-      return;
-    }
-
-    if (fieldKey === 'bodyOut') {
-      const rest = Array.isArray(bodyOutTimes) ? bodyOutTimes.slice(1) : [];
-      const nextBodyOutTimes = parsedTs ? [parsedTs, ...rest] : rest;
-      onSave({
-        nextBodyOutTimes,
-      });
-      return;
-    }
-
-    onSave({
-      nextMilestones: {
-        [fieldKey]: parsedTs,
-      },
-    });
+    onSave(buildSavePayload(parsedTs));
   };
 
   if (typeof document === 'undefined') return null;
