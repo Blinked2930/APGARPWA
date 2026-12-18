@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppProvider, useAppContext } from './context/AppProvider';
 import { Stopwatch } from './components/Stopwatch';
+import { MilestoneStrip } from './components/MilestoneStrip';
 import { AudioToggle } from './components/AudioToggle';
 import { BodyOutButton } from './components/BodyOutButton';
 import { SummaryScreen } from './components/SummaryScreen';
@@ -18,6 +19,7 @@ const MainTimerView = () => {
   const {
     bodyOutTimes,
     apgar5MinParams,
+    showMilestones,
     isRunning,
     elapsed,
     startTime
@@ -31,6 +33,12 @@ const MainTimerView = () => {
         hasStarted ? 'justify-start gap-3 sm:gap-4' : 'justify-center gap-3 sm:gap-4'
       }`}
     >
+      {showMilestones && !apgar5MinParams && (
+        <div className="w-full">
+          <MilestoneStrip />
+        </div>
+      )}
+
       <div>
         <Stopwatch />
       </div>
