@@ -74,38 +74,55 @@ const MilestoneTile = ({ fieldKey, label, ts, icon, recordedTimeZone, onSelect }
 const CenteredActionWarning = ({ warning, onClose }) => {
   if (!warning || typeof document === 'undefined') return null;
 
+  const isClear = warning.actionType === 'clear';
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm p-5 rounded-2xl bg-amber-50 dark:bg-stone-900 border-2 border-amber-400 dark:border-amber-600 shadow-2xl"
+        className="bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 relative pointer-events-auto my-auto"
       >
-        <div className="flex items-start gap-3">
-          <AlertTriangle size={20} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="text-sm text-amber-950 dark:text-amber-100 font-bold leading-relaxed flex-1">
-            <div>
-              {warning.label} already has data.{' '}
-              {warning.actionType === 'now' ? 'Overwrite with Now?' : 'Clear this timestamp?'}
-            </div>
-            <div className="flex items-center gap-2.5 mt-4">
-              <button
-                type="button"
-                onClick={warning.onConfirm}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs touch-manipulation cursor-pointer"
-              >
-                {warning.actionType === 'now' ? 'Set to Now' : 'Clear'}
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs touch-manipulation cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
+        <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
+          <div
+            className={`p-3.5 sm:p-4 rounded-full ${
+              isClear
+                ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400'
+                : 'bg-amber-100 dark:bg-amber-900/30 text-amber-500 dark:text-amber-400'
+            }`}
+          >
+            <AlertTriangle size={36} strokeWidth={2.5} />
+          </div>
+          <h3 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">
+            {isClear ? `Clear ${warning.label}?` : `Overwrite ${warning.label}?`}
+          </h3>
+          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
+            {isClear
+              ? 'This will remove the recorded timestamp for this milestone.'
+              : 'This will replace the existing timestamp with the current time.'}
+          </p>
+
+          <div className="flex flex-col gap-2.5 sm:gap-3 w-full mt-2">
+            <button
+              type="button"
+              onClick={warning.onConfirm}
+              className={`w-full py-3.5 sm:py-4 rounded-2xl text-white font-black text-base sm:text-lg shadow-lg transition-all active:scale-95 touch-manipulation cursor-pointer ${
+                isClear
+                  ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30'
+                  : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/30'
+              }`}
+            >
+              {isClear ? 'Yes, Clear Timestamp' : 'Yes, Set to Now'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full py-3.5 sm:py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all touch-manipulation cursor-pointer"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       </div>
