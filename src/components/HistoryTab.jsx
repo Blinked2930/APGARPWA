@@ -110,21 +110,19 @@ const SessionCard = ({
         onClick={(e) => e.stopPropagation()}
       >
         {hasScores ? (
-          <>
-            {scoreRows.map((row, rIdx) => (
-              <div
-                key={row.id}
-                className={`flex justify-between w-full gap-2 ${
-                  rIdx < scoreRows.length - 1
-                    ? 'border-b border-slate-100 dark:border-slate-700/50 pb-0.5'
-                    : 'pt-0.5 mb-2'
-                }`}
-              >
-                <span>{getApgarCategoryLabel(row.id, customApgarLabels)}:</span>
-                <span className="font-black shrink-0">{row.val ?? '-'}</span>
-              </div>
-            ))}
-          </>
+          scoreRows.map((row, rIdx) => (
+            <div
+              key={row.id}
+              className={`flex justify-between w-full gap-2 ${
+                rIdx < scoreRows.length - 1
+                  ? 'border-b border-slate-100 dark:border-slate-700/50 pb-0.5'
+                  : 'pt-0.5 mb-2'
+              }`}
+            >
+              <span>{getApgarCategoryLabel(row.id, customApgarLabels)}:</span>
+              <span className="font-black shrink-0">{row.val ?? '-'}</span>
+            </div>
+          ))
         ) : (
           <div className="text-center font-bold text-slate-400 py-2 mb-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
             No scores recorded
