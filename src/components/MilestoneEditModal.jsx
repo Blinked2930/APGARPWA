@@ -20,30 +20,39 @@ function combineTimestampParts(dateStr, timeStr) {
 }
 
 const IOS_PICKER_STYLES = `
-  .milestone-native-input {
-    -webkit-appearance: none;
-    appearance: none;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+  .milestone-pill-input {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 3.5rem !important;
+    padding: 0 0.875rem !important;
+    font-size: 1.0625rem !important;
+    line-height: 1.2 !important;
   }
-  .milestone-native-input::-webkit-date-and-time-value {
-    text-align: left;
-    margin: 0;
+  .milestone-pill-input::-webkit-datetime-edit,
+  .milestone-pill-input::-webkit-datetime-edit-fields-wrapper {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 1.0625rem !important;
+    line-height: 1.2 !important;
   }
-  .milestone-native-input::-webkit-datetime-edit {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    width: 100%;
-    padding: 0;
+  .milestone-pill-input::-webkit-date-and-time-value {
+    text-align: center !important;
+    margin: 0 !important;
   }
-  .milestone-native-input::-webkit-datetime-edit-fields-wrapper {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 0;
+  .milestone-pill-input::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    margin-left: 0.35rem;
   }
 `;
 
@@ -247,11 +256,11 @@ export const MilestoneEditModal = ({
               </div>
             ) : (
               <form onSubmit={handleSaveManual} className="w-full mt-1 space-y-3 text-left">
-                <div className="space-y-2.5 w-full">
+                <div className="space-y-3 w-full">
                   <div className="min-w-0">
                     <label
                       htmlFor="milestone-edit-date"
-                      className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
                     >
                       Date
                     </label>
@@ -265,15 +274,14 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      style={{ textAlign: 'left' }}
-                      className="milestone-native-input w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="milestone-pill-input rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
 
                   <div className="min-w-0">
                     <label
                       htmlFor="milestone-edit-time"
-                      className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1"
+                      className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
                     >
                       Time
                     </label>
@@ -286,8 +294,7 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      style={{ textAlign: 'left' }}
-                      className="milestone-native-input w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="milestone-pill-input rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
