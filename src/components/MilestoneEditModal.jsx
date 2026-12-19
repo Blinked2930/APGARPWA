@@ -217,12 +217,12 @@ export const MilestoneEditModal = ({
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSaveManual} className="w-full mt-1 space-y-3 text-left">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="min-w-0 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-indigo-400/60 focus-within:border-indigo-300">
+              <form onSubmit={handleSaveManual} className="w-full mt-1 space-y-2.5 text-left">
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-4 py-2.5 focus-within:ring-2 focus-within:ring-indigo-400/60 focus-within:border-indigo-300">
                     <label
                       htmlFor="milestone-edit-date"
-                      className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1"
+                      className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 shrink-0"
                     >
                       Date
                     </label>
@@ -236,14 +236,14 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="w-full min-w-0 bg-transparent text-base font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
+                      className="min-w-0 bg-transparent text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 tabular-nums focus:outline-none"
                     />
                   </div>
 
-                  <div className="min-w-0 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-indigo-400/60 focus-within:border-indigo-300">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-4 py-2.5 focus-within:ring-2 focus-within:ring-indigo-400/60 focus-within:border-indigo-300">
                     <label
                       htmlFor="milestone-edit-time"
-                      className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1"
+                      className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 shrink-0"
                     >
                       Time
                     </label>
@@ -256,7 +256,7 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="w-full min-w-0 bg-transparent text-base font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
+                      className="min-w-0 bg-transparent text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 tabular-nums focus:outline-none"
                     />
                   </div>
                 </div>
