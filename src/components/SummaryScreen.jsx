@@ -1,32 +1,17 @@
 // src/components/SummaryScreen.jsx
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
-import { FileText, Edit2, CheckCircle2, AlertTriangle, Clock, Plus } from 'lucide-react';
+import { FileText, Edit2, CheckCircle2, Plus } from 'lucide-react';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
-
-const MODAL_BACKDROP_CLASS =
-  'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-[2px]';
+import { MilestoneEditModal } from './MilestoneEditModal';
 
 const FIELD_META = {
-  headOut: { label: 'Head Out Time', allowClear: false },
-  bodyOut: { label: 'Body Out Time', allowClear: true },
-  rom: { label: 'ROM (Membranes Ruptured)', allowClear: true },
-  crown: { label: 'Crowning', allowClear: true },
-  firstCry: { label: 'First Cry', allowClear: true },
-  placenta: { label: 'Placenta Delivered', allowClear: true },
-};
-
-const toDatetimeLocal = (timestamp) => {
-  if (!timestamp) return '';
-  const date = new Date(timestamp);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-
-const fromDatetimeLocal = (str) => {
-  if (!str) return null;
-  const parsed = new Date(str).getTime();
-  return Number.isNaN(parsed) ? null : parsed;
+  rom: { id: 'rom', label: 'ROM (Membranes Ruptured)', icon: '💧', allowClear: true },
+  crown: { id: 'crown', label: 'Crowning', icon: '👑', allowClear: true },
+  headOut: { id: 'headOut', label: 'Head Out Time', icon: '👶', allowClear: false },
+  bodyOut: { id: 'bodyOut', label: 'Body Out Time', icon: '🍼', allowClear: true },
+  firstCry: { id: 'firstCry', label: 'First Cry', icon: '🗣️', allowClear: true },
+  placenta: { id: 'placenta', label: 'Placenta Delivered', icon: '🩸', allowClear: true },
 };
 
 const formatTimestamp = (ts, recordedTimeZone) => {
@@ -68,210 +53,6 @@ const MilestoneTile = ({ fieldKey, label, ts, icon, recordedTimeZone, onSelect }
         )}
       </span>
     </button>
-  );
-};
-
-const CenteredActionWarning = ({ warning, onClose }) => {
-  if (!warning || typeof document === 'undefined') return null;
-
-  const isClear = warning.actionType === 'clear';
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
-      onClick={onClose}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 rounded-[2rem] sm:rounded-[2.5rem] p-6 sm:p-8 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800 relative pointer-events-auto my-auto"
-      >
-        <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
-          <div
-            className={`p-3.5 sm:p-4 rounded-full ${
-              isClear
-                ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400'
-                : 'bg-amber-100 dark:bg-amber-900/30 text-amber-500 dark:text-amber-400'
-            }`}
-          >
-            <AlertTriangle size={36} strokeWidth={2.5} />
-          </div>
-          <h3 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">
-            {isClear ? `Clear ${warning.label}?` : `Overwrite ${warning.label}?`}
-          </h3>
-          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
-            {isClear
-              ? 'This will remove and save the cleared timestamp for this milestone.'
-              : 'This will replace the existing timestamp with the current time.'}
-          </p>
-
-          <div className="flex flex-col gap-2.5 sm:gap-3 w-full mt-2">
-            <button
-              type="button"
-              onClick={warning.onConfirm}
-              className={`w-full py-3.5 sm:py-4 rounded-2xl text-white font-black text-base sm:text-lg shadow-lg transition-all active:scale-95 touch-manipulation cursor-pointer ${
-                isClear
-                  ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30'
-                  : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/30'
-              }`}
-            >
-              {isClear ? 'Yes, Clear Timestamp' : 'Yes, Set to Now'}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full py-3.5 sm:py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all touch-manipulation cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-};
-
-const EditSingleFieldModal = ({
-  fieldKey,
-  initialTimestamp,
-  bodyOutTimes,
-  deliveryStartTime,
-  onClose,
-  onSave,
-}) => {
-  const meta = FIELD_META[fieldKey] || { label: 'Timestamp', allowClear: true };
-  const wasInitiallyEmpty = !initialTimestamp;
-  const [value, setValue] = useState(() =>
-    initialTimestamp ? toDatetimeLocal(initialTimestamp) : toDatetimeLocal(Date.now())
-  );
-  const [hasTouchedValue, setHasTouchedValue] = useState(false);
-  const [pendingWarning, setPendingWarning] = useState(null);
-
-  const buildSavePayload = (parsedTs) => {
-    if (fieldKey === 'headOut') {
-      return {
-        nextDeliveryStartTime: parsedTs || deliveryStartTime,
-      };
-    }
-
-    if (fieldKey === 'bodyOut') {
-      const rest = Array.isArray(bodyOutTimes) ? bodyOutTimes.slice(1) : [];
-      const nextBodyOutTimes = parsedTs ? [parsedTs, ...rest] : rest;
-      return {
-        nextBodyOutTimes,
-      };
-    }
-
-    return {
-      nextMilestones: {
-        [fieldKey]: parsedTs,
-      },
-    };
-  };
-
-  const applyAction = (actionType) => {
-    if (actionType === 'now') {
-      setValue(toDatetimeLocal(Date.now()));
-      setHasTouchedValue(true);
-    } else if (actionType === 'clear') {
-      setValue('');
-      setHasTouchedValue(true);
-      onSave(buildSavePayload(null));
-      onClose();
-    }
-  };
-
-  const handleFieldAction = (actionType) => {
-    const hasExistingData =
-      Boolean(value && String(value).trim().length > 0) &&
-      (!wasInitiallyEmpty || hasTouchedValue);
-    if (hasExistingData) {
-      setPendingWarning({
-        label: meta.label,
-        actionType,
-        onConfirm: () => {
-          setPendingWarning(null);
-          applyAction(actionType);
-        },
-      });
-      return;
-    }
-    applyAction(actionType);
-  };
-
-  const handleSave = () => {
-    const parsedTs = fromDatetimeLocal(value);
-    onSave(buildSavePayload(parsedTs));
-  };
-
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
-    <div className={MODAL_BACKDROP_CLASS}>
-      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-md w-full shadow-2xl relative border border-slate-100 dark:border-slate-800">
-        <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-5 flex items-center gap-2">
-          <Clock className="text-indigo-500" /> Edit {meta.label}
-        </h3>
-
-        <div className="mb-7">
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest">
-              {meta.label}
-            </label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleFieldAction('now')}
-                className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-300 text-[11px] font-extrabold hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors touch-manipulation cursor-pointer"
-              >
-                Now
-              </button>
-              {meta.allowClear && (
-                <button
-                  type="button"
-                  onClick={() => handleFieldAction('clear')}
-                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-[11px] font-bold hover:text-rose-600 dark:hover:text-rose-400 transition-colors touch-manipulation cursor-pointer"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-          <input
-            type="datetime-local"
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setHasTouchedValue(true);
-            }}
-            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3.5 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-          />
-        </div>
-
-        <div className="flex flex-col gap-3 w-full">
-          <button
-            type="button"
-            onClick={handleSave}
-            className="w-full py-4 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-lg shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
-          >
-            Save Changes
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all touch-manipulation cursor-pointer"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-
-      <CenteredActionWarning
-        warning={pendingWarning}
-        onClose={() => setPendingWarning(null)}
-      />
-    </div>,
-    document.body
   );
 };
 
@@ -434,6 +215,32 @@ export const SummaryScreen = () => {
     (iv) => !extendedBlocks.some((b) => b.iv === iv)
   );
 
+  const activeMeta = editingField ? FIELD_META[editingField] : null;
+  const activeTs = editingField ? getInitialTimestampForField(editingField) : null;
+  const hasBodyOut = Array.isArray(bodyOutTimes) && bodyOutTimes.length > 0;
+  const isPreBirthBlank =
+    !activeTs && hasBodyOut && (editingField === 'rom' || editingField === 'crown');
+
+  const handleSaveField = (nextTs) => {
+    if (!editingField) return;
+    if (editingField === 'headOut') {
+      updateActiveSessionTimes({
+        nextDeliveryStartTime: nextTs || deliveryStartTime,
+      });
+      return;
+    }
+    if (editingField === 'bodyOut') {
+      const rest = Array.isArray(bodyOutTimes) ? bodyOutTimes.slice(1) : [];
+      updateActiveSessionTimes({
+        nextBodyOutTimes: nextTs ? [nextTs, ...rest] : rest,
+      });
+      return;
+    }
+    updateActiveSessionTimes({
+      nextMilestones: { [editingField]: nextTs },
+    });
+  };
+
   return (
     <div className="w-full mt-4 p-6 sm:p-8 bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 relative z-20 pointer-events-auto">
       <div className="mb-6 flex items-center justify-center">
@@ -582,19 +389,18 @@ export const SummaryScreen = () => {
         <span>FINISH</span>
       </button>
 
-      {editingField && (
-        <EditSingleFieldModal
-          fieldKey={editingField}
-          initialTimestamp={getInitialTimestampForField(editingField)}
-          bodyOutTimes={bodyOutTimes}
-          deliveryStartTime={deliveryStartTime}
-          onClose={() => setEditingField(null)}
-          onSave={(payload) => {
-            updateActiveSessionTimes(payload);
-            setEditingField(null);
-          }}
-        />
-      )}
+      <MilestoneEditModal
+        isOpen={Boolean(activeMeta)}
+        milestone={activeMeta}
+        timestamp={activeTs}
+        referenceMaxTs={hasBodyOut ? bodyOutTimes[0] : null}
+        isNewAfterBodyOut={isPreBirthBlank}
+        startInManualMode={isPreBirthBlank}
+        allowClear={activeMeta?.allowClear ?? true}
+        timeZone={recordedTimeZone}
+        onClose={() => setEditingField(null)}
+        onSave={handleSaveField}
+      />
     </div>
   );
 };
