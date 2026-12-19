@@ -95,24 +95,24 @@ export const MilestoneEditModal = ({
   return createPortal(
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/65 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/50 dark:bg-slate-950/75 backdrop-blur-[2px] overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm sm:max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto"
+        className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm sm:max-w-md w-full shadow-xl border-2 border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-100 my-auto"
       >
         {confirmAction ? (
           <div className="flex flex-col items-center text-center gap-3.5">
             <div
-              className={`p-4 rounded-full ${
+              className={`p-4 rounded-full border ${
                 isClearConfirm
-                  ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400'
-                  : 'bg-amber-100 dark:bg-amber-900/30 text-amber-500 dark:text-amber-400'
+                  ? 'bg-rose-50 dark:bg-rose-900/20 border-rose-200/80 dark:border-rose-800/50 text-rose-600 dark:text-rose-400'
+                  : 'bg-amber-50 dark:bg-amber-900/20 border-amber-200/80 dark:border-amber-800/50 text-amber-600 dark:text-amber-400'
               }`}
             >
-              <AlertTriangle size={34} strokeWidth={2.5} />
+              <AlertTriangle size={32} strokeWidth={2.4} />
             </div>
-            <h3 className="text-xl font-black">
+            <h3 className="text-xl font-black text-slate-800 dark:text-slate-100">
               {isClearConfirm ? `Clear ${milestone.label}?` : `Overwrite ${milestone.label}?`}
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
@@ -127,10 +127,10 @@ export const MilestoneEditModal = ({
                   onSave(isClearConfirm ? null : Date.now());
                   onClose();
                 }}
-                className={`w-full py-3.5 rounded-2xl text-white font-black text-base shadow-lg transition-all active:scale-95 touch-manipulation cursor-pointer ${
+                className={`w-full py-3.5 rounded-2xl font-black text-sm sm:text-base border transition-all active:scale-[0.98] touch-manipulation cursor-pointer ${
                   isClearConfirm
-                    ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30'
-                    : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/30'
+                    ? 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/25 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+                    : 'bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/25 dark:hover:bg-amber-900/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
                 }`}
               >
                 {isClearConfirm ? 'Yes, Clear Timestamp' : 'Yes, Set to Now'}
@@ -138,7 +138,7 @@ export const MilestoneEditModal = ({
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all touch-manipulation cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 font-bold text-sm transition-all touch-manipulation cursor-pointer"
               >
                 Cancel
               </button>
@@ -146,11 +146,11 @@ export const MilestoneEditModal = ({
           </div>
         ) : (
           <div className="flex flex-col items-center text-center gap-3">
-            <div className="bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/80 dark:border-indigo-800/60 p-3.5 rounded-full text-indigo-600 dark:text-indigo-400">
+            <div className="bg-indigo-50/90 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 p-3.5 rounded-full text-indigo-600 dark:text-indigo-400">
               <span className="text-2xl leading-none">{milestone.icon}</span>
             </div>
 
-            <h3 className="text-xl font-black text-slate-900 dark:text-white">
+            <h3 className="text-xl font-black text-slate-800 dark:text-slate-100">
               {isNewAfterBodyOut ? `When did ${milestone.label} happen?` : milestone.label}
             </h3>
 
@@ -158,7 +158,7 @@ export const MilestoneEditModal = ({
               {isNewAfterBodyOut && referenceMaxTs ? (
                 <>
                   Body Out was recorded at{' '}
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
                     {formatTime(referenceMaxTs)}
                   </span>
                   . Choose the earlier time for {milestone.label}:
@@ -166,7 +166,7 @@ export const MilestoneEditModal = ({
               ) : (
                 <>
                   Recorded at{' '}
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
                     {timestamp ? formatTime(timestamp) : '—'}
                   </span>
                 </>
@@ -178,7 +178,7 @@ export const MilestoneEditModal = ({
                 <button
                   type="button"
                   onClick={handleSetNowClick}
-                  className="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm shadow-indigo-500/20 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-indigo-50/90 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation cursor-pointer"
                 >
                   <Clock size={18} />
                   <span>Set to Current Time</span>
@@ -190,9 +190,9 @@ export const MilestoneEditModal = ({
                     setErrorMsg('');
                     setPickingManualTime(true);
                   }}
-                  className="w-full py-3.5 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation cursor-pointer"
                 >
-                  <CalendarClock size={18} />
+                  <CalendarClock size={18} className="text-indigo-500 dark:text-indigo-400" />
                   <span>Set to Manual Time</span>
                 </button>
 
@@ -200,7 +200,7 @@ export const MilestoneEditModal = ({
                   <button
                     type="button"
                     onClick={handleBlankClick}
-                    className="w-full py-3.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                    className="w-full py-3.5 px-4 rounded-2xl bg-rose-50/80 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/50 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation cursor-pointer"
                   >
                     <Eraser size={18} />
                     <span>Set to Blank</span>
@@ -210,7 +210,7 @@ export const MilestoneEditModal = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm flex items-center justify-center gap-1.5 transition-all touch-manipulation cursor-pointer"
+                  className="w-full py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 font-bold text-sm flex items-center justify-center gap-1.5 transition-all touch-manipulation cursor-pointer"
                 >
                   <X size={16} />
                   <span>Cancel</span>
@@ -219,10 +219,10 @@ export const MilestoneEditModal = ({
             ) : (
               <form onSubmit={handleSaveManual} className="w-full mt-1 space-y-3 text-left">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="min-w-0 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-indigo-500">
+                  <div className="min-w-0 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-indigo-400/60 focus-within:border-indigo-300">
                     <label
                       htmlFor="milestone-edit-date"
-                      className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1"
+                      className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1"
                     >
                       Date
                     </label>
@@ -236,14 +236,14 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="w-full min-w-0 bg-transparent text-base font-bold text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full min-w-0 bg-transparent text-base font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
                     />
                   </div>
 
-                  <div className="min-w-0 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-indigo-500">
+                  <div className="min-w-0 rounded-2xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-indigo-400/60 focus-within:border-indigo-300">
                     <label
                       htmlFor="milestone-edit-time"
-                      className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1"
+                      className="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1"
                     >
                       Time
                     </label>
@@ -256,7 +256,7 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="w-full min-w-0 bg-transparent text-base font-bold text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full min-w-0 bg-transparent text-base font-bold text-slate-800 dark:text-slate-100 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -269,7 +269,7 @@ export const MilestoneEditModal = ({
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm shadow-emerald-500/20 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                  className="w-full py-3.5 px-4 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.98] touch-manipulation cursor-pointer"
                 >
                   <Check size={18} />
                   <span>Save Time</span>
@@ -282,7 +282,7 @@ export const MilestoneEditModal = ({
                       setErrorMsg('');
                       setPickingManualTime(false);
                     }}
-                    className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all touch-manipulation cursor-pointer"
+                    className="w-full py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 font-bold text-sm transition-all touch-manipulation cursor-pointer"
                   >
                     Back to Options
                   </button>
@@ -290,7 +290,7 @@ export const MilestoneEditModal = ({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all touch-manipulation cursor-pointer"
+                    className="w-full py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 font-bold text-sm transition-all touch-manipulation cursor-pointer"
                   >
                     Cancel
                   </button>
