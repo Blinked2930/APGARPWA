@@ -21,18 +21,18 @@ function combineTimestampParts(dateStr, timeStr) {
 
 export const MilestoneEditModal = ({
   isOpen,
-  milestone, // { id, label, icon }
+  milestone,
   timestamp,
-  referenceMaxTs, // e.g. bodyOutTimes[0] for pre-birth milestones
+  referenceMaxTs,
   isNewAfterBodyOut = false,
   startInManualMode = false,
   allowClear = true,
   timeZone,
   onClose,
-  onSave, // (nextTsOrNull) => void
+  onSave,
 }) => {
   const [pickingManualTime, setPickingManualTime] = useState(false);
-  const [confirmAction, setConfirmAction] = useState(null); // 'clear' | 'now' | null
+  const [confirmAction, setConfirmAction] = useState(null);
   const [dateInput, setDateInput] = useState('');
   const [timeInput, setTimeInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -218,7 +218,7 @@ export const MilestoneEditModal = ({
               </div>
             ) : (
               <form onSubmit={handleSaveManual} className="w-full mt-1 space-y-3 text-left">
-                <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2.5 w-full">
+                <div className="space-y-2.5 w-full">
                   <div className="min-w-0">
                     <label
                       htmlFor="milestone-edit-date"
@@ -236,7 +236,7 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="appearance-none block w-full min-w-0 h-[44px] px-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="block w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
 
@@ -256,7 +256,7 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="appearance-none block w-full min-w-0 h-[44px] px-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="block w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
