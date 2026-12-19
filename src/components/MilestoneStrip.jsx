@@ -24,7 +24,7 @@ export const MilestoneStrip = ({ keys }) => {
   const { milestones, setMilestoneTime, bodyOutTimes, recordedTimeZone } = useAppContext();
   const [pillModal, setPillModal] = useState({ isOpen: false, btn: null, isNewAfterBodyOut: false });
   const [pickingManualTime, setPickingManualTime] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null); // 'clear' | 'now' | null
   const [dateInput, setDateInput] = useState('');
   const [timeInput, setTimeInput] = useState('');
   const [futureError, setFutureError] = useState('');
@@ -54,13 +54,13 @@ export const MilestoneStrip = ({ keys }) => {
     setDateInput(dateStr);
     setTimeInput(timeStr);
     setFutureError('');
-    setConfirmClear(false);
+    setConfirmAction(null);
   };
 
   const closeModal = () => {
     setPillModal({ isOpen: false, btn: null, isNewAfterBodyOut: false });
     setPickingManualTime(false);
-    setConfirmClear(false);
+    setConfirmAction(null);
     setDateInput('');
     setTimeInput('');
     setFutureError('');
@@ -72,7 +72,7 @@ export const MilestoneStrip = ({ keys }) => {
     const isPreBirthMilestone = btn.id === 'rom' || btn.id === 'crown';
 
     setFutureError('');
-    setConfirmClear(false);
+    setConfirmAction(null);
 
     if (existingTs) {
       seedPickerFromTs(existingTs);
@@ -90,22 +90,28 @@ export const MilestoneStrip = ({ keys }) => {
   const handleSetBlankClick = () => {
     if (!pillModal.btn) return;
     if (safeMilestones[pillModal.btn.id]) {
-      setConfirmClear(true);
+      setConfirmAction('clear');
       return;
     }
     setMilestoneTime(pillModal.btn.id, null);
     closeModal();
   };
 
-  const handleConfirmClear = () => {
-    if (pillModal.btn) {
-      setMilestoneTime(pillModal.btn.id, null);
+  const handleSetCurrentTime = () => {
+    if (!pillModal.btn) return;
+    if (safeMilestones[pillModal.btn.id]) {
+      setConfirmAction('now');
+      return;
     }
+    setMilestoneTime(pillModal.btn.id, Date.now());
     closeModal();
   };
 
-  const handleSetCurrentTime = () => {
-    if (pillModal.btn) {
+  const handleConfirmAction = () => {
+    if (!pillModal.btn) return;
+    if (confirmAction === 'clear') {
+      setMilestoneTime(pillModal.btn.id, null);
+    } else if (confirmAction === 'now') {
       setMilestoneTime(pillModal.btn.id, Date.now());
     }
     closeModal();
@@ -127,6 +133,7 @@ export const MilestoneStrip = ({ keys }) => {
   };
 
   const todayDateStr = splitTimestampParts(Date.now()).dateStr;
+  const isClearConfirm = confirmAction === 'clear';
 
   return (
     <>
@@ -165,28 +172,40 @@ export const MilestoneStrip = ({ keys }) => {
             onClick={(e) => e.stopPropagation()}
             className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto overflow-hidden"
           >
-            {confirmClear ? (
+            {confirmAction ? (
               <div className="flex flex-col items-center text-center gap-3 sm:gap-4">
-                <div className="p-3.5 sm:p-4 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400">
+                <div
+                  className={`p-3.5 sm:p-4 rounded-full ${
+                    isClearConfirm
+                      ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400'
+                      : 'bg-amber-100 dark:bg-amber-900/30 text-amber-500 dark:text-amber-400'
+                  }`}
+                >
                   <AlertTriangle size={34} strokeWidth={2.5} />
                 </div>
                 <h3 className="text-xl font-black text-slate-800 dark:text-slate-100">
-                  Clear {pillModal.btn?.label}?
+                  {isClearConfirm ? `Clear ${pillModal.btn?.label}?` : `Overwrite ${pillModal.btn?.label}?`}
                 </h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                  This will remove and save the cleared timestamp for this milestone.
+                  {isClearConfirm
+                    ? 'This will remove and save the cleared timestamp for this milestone.'
+                    : 'This will replace the existing timestamp with the current time.'}
                 </p>
                 <div className="flex flex-col gap-2.5 w-full mt-1">
                   <button
                     type="button"
-                    onClick={handleConfirmClear}
-                    className="w-full py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                    onClick={handleConfirmAction}
+                    className={`w-full py-3.5 rounded-2xl text-white font-black text-base shadow-lg transition-all active:scale-95 touch-manipulation cursor-pointer ${
+                      isClearConfirm
+                        ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30'
+                        : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/30'
+                    }`}
                   >
-                    Yes, Clear Timestamp
+                    {isClearConfirm ? 'Yes, Clear Timestamp' : 'Yes, Set to Now'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setConfirmClear(false)}
+                    onClick={() => setConfirmAction(null)}
                     className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all touch-manipulation cursor-pointer"
                   >
                     Cancel

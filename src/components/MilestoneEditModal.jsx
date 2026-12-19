@@ -32,7 +32,7 @@ export const MilestoneEditModal = ({
   onSave, // (nextTsOrNull) => void
 }) => {
   const [pickingManualTime, setPickingManualTime] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmAction, setConfirmAction] = useState(null); // 'clear' | 'now' | null
   const [dateInput, setDateInput] = useState('');
   const [timeInput, setTimeInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -45,7 +45,7 @@ export const MilestoneEditModal = ({
     setDateInput(parts.dateStr);
     setTimeInput(parts.timeStr);
     setPickingManualTime(Boolean(startInManualMode));
-    setConfirmClear(false);
+    setConfirmAction(null);
     setErrorMsg('');
   }, [isOpen, timestamp, referenceMaxTs, startInManualMode, milestone?.id]);
 
@@ -72,14 +72,25 @@ export const MilestoneEditModal = ({
     onClose();
   };
 
+  const handleSetNowClick = () => {
+    if (timestamp) {
+      setConfirmAction('now');
+      return;
+    }
+    onSave(Date.now());
+    onClose();
+  };
+
   const handleBlankClick = () => {
     if (timestamp) {
-      setConfirmClear(true);
+      setConfirmAction('clear');
       return;
     }
     onSave(null);
     onClose();
   };
+
+  const isClearConfirm = confirmAction === 'clear';
 
   return createPortal(
     <div
@@ -90,31 +101,43 @@ export const MilestoneEditModal = ({
         onClick={(e) => e.stopPropagation()}
         className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto overflow-hidden"
       >
-        {confirmClear ? (
+        {confirmAction ? (
           <div className="flex flex-col items-center text-center gap-3 sm:gap-4">
-            <div className="p-3.5 sm:p-4 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400">
+            <div
+              className={`p-3.5 sm:p-4 rounded-full ${
+                isClearConfirm
+                  ? 'bg-rose-100 dark:bg-rose-900/30 text-rose-500 dark:text-rose-400'
+                  : 'bg-amber-100 dark:bg-amber-900/30 text-amber-500 dark:text-amber-400'
+              }`}
+            >
               <AlertTriangle size={34} strokeWidth={2.5} />
             </div>
             <h3 className="text-xl font-black text-slate-800 dark:text-slate-100">
-              Clear {milestone.label}?
+              {isClearConfirm ? `Clear ${milestone.label}?` : `Overwrite ${milestone.label}?`}
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-              This will remove and save the cleared timestamp for this milestone.
+              {isClearConfirm
+                ? 'This will remove and save the cleared timestamp for this milestone.'
+                : 'This will replace the existing timestamp with the current time.'}
             </p>
             <div className="flex flex-col gap-2.5 w-full mt-1">
               <button
                 type="button"
                 onClick={() => {
-                  onSave(null);
+                  onSave(isClearConfirm ? null : Date.now());
                   onClose();
                 }}
-                className="w-full py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                className={`w-full py-3.5 rounded-2xl text-white font-black text-base shadow-lg transition-all active:scale-95 touch-manipulation cursor-pointer ${
+                  isClearConfirm
+                    ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30'
+                    : 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/30'
+                }`}
               >
-                Yes, Clear Timestamp
+                {isClearConfirm ? 'Yes, Clear Timestamp' : 'Yes, Set to Now'}
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmClear(false)}
+                onClick={() => setConfirmAction(null)}
                 className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm transition-all touch-manipulation cursor-pointer"
               >
                 Cancel
@@ -154,10 +177,7 @@ export const MilestoneEditModal = ({
               <div className="flex flex-col gap-2.5 w-full mt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    onSave(Date.now());
-                    onClose();
-                  }}
+                  onClick={handleSetNowClick}
                   className="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm shadow-indigo-500/20 transition-all active:scale-95 touch-manipulation cursor-pointer"
                 >
                   <Clock size={18} />
