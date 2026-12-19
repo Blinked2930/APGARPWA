@@ -33,7 +33,11 @@ const getTimezoneBadge = (tz) => {
     const options = { timeZoneName: 'short' };
     if (tz) options.timeZone = tz;
     const formatted = new Date().toLocaleTimeString('en-us', options).split(' ').pop();
-    return <span className="text-[10px] bg-slate-200/50 dark:bg-slate-700 text-slate-500 rounded px-1 ml-1">{formatted}</span>;
+    return (
+      <span className="text-[10px] bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded px-1.5 py-0.5 ml-1.5 shrink-0 whitespace-nowrap">
+        {formatted}
+      </span>
+    );
   } catch (e) {
     return null;
   }
@@ -72,12 +76,6 @@ const SessionCard = ({
   const headToBodyDuration = bodyOutMs ? formatDuration(session.deliveryStartTime, bodyOutMs) : null;
 
   const m = session.milestones || {};
-
-  const getFieldTs = (fieldKey) => {
-    if (fieldKey === 'headOut') return session.deliveryStartTime;
-    if (fieldKey === 'bodyOut') return bodyOutMs;
-    return m[fieldKey] || null;
-  };
 
   const handleDelete = () => {
     setModalState({
@@ -155,19 +153,24 @@ const SessionCard = ({
 
   const renderMilestonePill = (fieldKey) => {
     const meta = MILESTONE_META[fieldKey];
-    const ts = getFieldTs(fieldKey);
+    const ts =
+      fieldKey === 'headOut'
+        ? session.deliveryStartTime
+        : fieldKey === 'bodyOut'
+          ? bodyOutMs
+          : m[fieldKey] || null;
     const hasValue = Boolean(ts);
 
     const pillContent = (
       <div
-        className={`flex justify-between items-center px-3 py-2.5 rounded-xl border transition-colors ${
+        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition-colors ${
           hasValue
             ? 'bg-emerald-50/80 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/60 dark:border-emerald-800/40'
             : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
         }`}
       >
         <span
-          className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
+          className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
             hasValue
               ? 'text-emerald-700 dark:text-emerald-400'
               : 'text-slate-500 dark:text-slate-400'
@@ -175,7 +178,7 @@ const SessionCard = ({
         >
           <span className="text-sm">{meta.icon}</span> {meta.label}
         </span>
-        <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center">
+        <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center shrink-0 whitespace-nowrap">
           {hasValue ? (
             <>
               {formatTimeWithTz(ts, tz)} {getTimezoneBadge(tz)}
@@ -201,7 +204,6 @@ const SessionCard = ({
           onEditMilestone(fieldKey, session, index);
         }}
         className="w-full text-left active:scale-[0.99] transition-transform touch-manipulation cursor-pointer"
-        title={`Edit ${meta.label}`}
       >
         {pillContent}
       </button>
@@ -225,14 +227,14 @@ const SessionCard = ({
   ];
 
   return (
-    <div className={`p-4 sm:p-6 rounded-[2rem] shadow-sm border-2 ${cardStyles} mb-4 relative overflow-hidden group`}>
+    <div className={`p-4 sm:p-6 rounded-[2rem] shadow-sm border-2 ${cardStyles} mb-4 relative overflow-visible group`}>
       {isActive && (
-        <div className="absolute top-0 right-0 bg-indigo-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl flex items-center gap-1.5 uppercase tracking-wider shadow-sm">
+        <div className="absolute top-0 right-0 bg-indigo-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl rounded-tr-[1.85rem] flex items-center gap-1.5 uppercase tracking-wider shadow-sm">
           <Activity size={12} className="animate-pulse" /> Live Recording
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-5 mt-2">
+      <div className="flex justify-between items-center mb-4 mt-1">
         <div className="font-black text-xl sm:text-2xl text-slate-800 dark:text-slate-100">{dateFormatted}</div>
 
         {!isActive && (
@@ -247,87 +249,101 @@ const SessionCard = ({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
         {renderMilestonePill('rom')}
         {renderMilestonePill('crown')}
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start mb-3 gap-3">
-        <div className="w-full sm:w-auto space-y-1.5">
-          {isActive ? (
-            <>
-              <div className="flex items-center justify-between sm:justify-start sm:gap-2 bg-slate-50 dark:bg-slate-900/30 p-2 sm:p-0 sm:bg-transparent rounded-lg">
-                <span className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest w-16 sm:w-20">Head Out:</span>
-                <span className="text-sm sm:text-base text-slate-700 dark:text-slate-300 font-semibold flex items-center">
-                  {headOutTime} {getTimezoneBadge(tz)}
+      {isActive ? (
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2.5 gap-2.5 bg-slate-50/70 dark:bg-slate-900/30 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-700/70">
+          <div className="flex flex-col gap-1.5 w-full sm:w-auto">
+            <div className="flex items-center justify-between sm:justify-start sm:gap-3">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Head Out:</span>
+              <span className="text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center whitespace-nowrap">
+                {headOutTime} {getTimezoneBadge(tz)}
+              </span>
+            </div>
+            {bodyOutTime && (
+              <div className="flex items-center justify-between sm:justify-start sm:gap-3">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Body Out:</span>
+                <span className="text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-2 whitespace-nowrap">
+                  <span>{bodyOutTime} {getTimezoneBadge(tz)}</span>
+                  <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-500 text-[10px] px-1.5 py-0.5 rounded-md">
+                    +{headToBodyDuration}
+                  </span>
                 </span>
               </div>
-              {bodyOutTime && (
-                <div className="flex items-center justify-between sm:justify-start sm:gap-2 bg-slate-50 dark:bg-slate-900/30 p-2 sm:p-0 sm:bg-transparent rounded-lg">
-                  <span className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest w-16 sm:w-20">Body Out:</span>
-                  <span className="text-sm sm:text-base text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-2">
-                    <span className="flex items-center">
-                      {bodyOutTime} {getTimezoneBadge(tz)}
-                    </span>
-                    <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-500 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-md">
-                      +{headToBodyDuration}
-                    </span>
-                  </span>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full sm:min-w-[340px]">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onEditMilestone('headOut', session, index);
-                }}
-                className="flex items-center justify-between gap-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700 text-left cursor-pointer"
-              >
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Head Out</span>
-                <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold">
-                  {headOutTime} {getTimezoneBadge(tz)}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onEditMilestone('bodyOut', session, index);
-                }}
-                className="flex items-center justify-between gap-2 bg-rose-50/70 hover:bg-rose-100/70 dark:bg-rose-900/15 dark:hover:bg-rose-900/25 px-3 py-2 rounded-xl border border-rose-200/60 dark:border-rose-800/40 text-left cursor-pointer"
-              >
-                <span className="text-[10px] font-bold text-rose-500 uppercase tracking-widest">Body Out</span>
-                <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1.5">
-                  {bodyOutTime ? `${bodyOutTime}` : '—'}
-                  {headToBodyDuration && (
-                    <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-500 text-[9px] px-1.5 py-0.5 rounded-md">
-                      +{headToBodyDuration}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
-        <div className="text-left sm:text-right bg-slate-50 dark:bg-slate-900/30 p-3 rounded-2xl w-full sm:w-auto border border-slate-100 dark:border-slate-700">
-          <div className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest mb-0.5">Total Delivery</div>
-          <div
-            className={`font-black text-lg sm:text-xl ${
-              isActive ? 'text-indigo-500' : 'text-emerald-600 dark:text-emerald-400'
-            }`}
-          >
-            {formatDuration(session.deliveryStartTime, session.apgar5MinParams?.timeCompleted)}
+          <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Total Delivery</div>
+            <div className="font-black text-lg sm:text-xl text-indigo-500 whitespace-nowrap">
+              {formatDuration(session.deliveryStartTime, session.apgar5MinParams?.timeCompleted)}
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="space-y-2.5 mb-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditMilestone('headOut', session, index);
+              }}
+              className="flex items-center justify-between gap-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 px-3.5 py-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700 text-left transition-colors cursor-pointer"
+            >
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <span className="text-sm">{MILESTONE_META.headOut.icon}</span> Head Out
+              </span>
+              <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center shrink-0 whitespace-nowrap">
+                {headOutTime} {getTimezoneBadge(tz)}
+              </span>
+            </button>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditMilestone('bodyOut', session, index);
+              }}
+              className="flex items-center justify-between gap-3 bg-rose-50/75 hover:bg-rose-100/75 dark:bg-rose-900/15 dark:hover:bg-rose-900/25 px-3.5 py-2.5 rounded-xl border border-rose-200/70 dark:border-rose-800/40 text-left transition-colors cursor-pointer"
+            >
+              <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-widest flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <span className="text-sm">{MILESTONE_META.bodyOut.icon}</span> Body Out
+              </span>
+              <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                {bodyOutTime ? (
+                  <>
+                    <span>{bodyOutTime}</span>
+                    {headToBodyDuration && (
+                      <span className="bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
+                        +{headToBodyDuration}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500 font-bold">—</span>
+                )}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900/40 px-4 py-3 rounded-2xl border border-slate-100 dark:border-slate-700">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">
+              Total Delivery
+            </span>
+            <span className="font-black text-lg sm:text-xl text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+              {formatDuration(session.deliveryStartTime, session.apgar5MinParams?.timeCompleted)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
         {renderMilestonePill('firstCry')}
         {renderMilestonePill('placenta')}
       </div>
