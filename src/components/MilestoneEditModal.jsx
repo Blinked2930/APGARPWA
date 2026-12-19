@@ -19,6 +19,34 @@ function combineTimestampParts(dateStr, timeStr) {
   return new Date(year, month - 1, day, hours, minutes, 0, 0).getTime();
 }
 
+const IOS_PICKER_STYLES = `
+  .milestone-native-input {
+    -webkit-appearance: none;
+    appearance: none;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .milestone-native-input::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
+  .milestone-native-input::-webkit-datetime-edit {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0;
+  }
+  .milestone-native-input::-webkit-datetime-edit-fields-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0;
+  }
+`;
+
 export const MilestoneEditModal = ({
   isOpen,
   milestone,
@@ -97,6 +125,7 @@ export const MilestoneEditModal = ({
       onClick={onClose}
       className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
     >
+      <style>{IOS_PICKER_STYLES}</style>
       <div
         onClick={(e) => e.stopPropagation()}
         className="bg-white dark:bg-slate-900 rounded-[2rem] p-5 sm:p-7 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 my-auto overflow-hidden"
@@ -236,7 +265,8 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="block w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      style={{ textAlign: 'left' }}
+                      className="milestone-native-input w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
 
@@ -256,7 +286,8 @@ export const MilestoneEditModal = ({
                         if (errorMsg) setErrorMsg('');
                       }}
                       required
-                      className="block w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      style={{ textAlign: 'left' }}
+                      className="milestone-native-input w-full max-w-full min-w-0 h-12 px-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[15px] font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
