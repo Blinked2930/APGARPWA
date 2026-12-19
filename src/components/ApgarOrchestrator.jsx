@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+// src/components/ApgarOrchestrator.jsx
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAppContext } from '../context/AppProvider';
 import { ApgarModal } from './ApgarModal';
 
@@ -6,7 +7,8 @@ export const ApgarOrchestrator = () => {
   const {
     bodyOutTimes,
     apgarParamsByInterval,
-    activeAdditionalIntervals,
+    activeExtendedIntervals,
+    saveApgarScore,
     manualModal,
     setManualModal,
     closeManualModal,
@@ -15,6 +17,23 @@ export const ApgarOrchestrator = () => {
 
   const [currentModal, setCurrentModal] = useState(null);
   const promptedIntervals = useRef(new Set());
+  const currentModalRef = useRef(null);
+  const paramsRef = useRef(apgarParamsByInterval);
+
+  currentModalRef.current = currentModal;
+  paramsRef.current = apgarParamsByInterval;
+
+  const finalizeUnrecordedInterval = useCallback((interval) => {
+    if (!interval) return;
+    promptedIntervals.current.add(interval);
+    if (!paramsRef.current?.[interval]) {
+      saveApgarScore(interval, {
+        skipped: true,
+        timeCompleted: Date.now(),
+        inProgress: false,
+      });
+    }
+  }, [saveApgarScore]);
 
   useEffect(() => {
     if (bodyOutTimes.length === 0) {
@@ -23,8 +42,8 @@ export const ApgarOrchestrator = () => {
       return;
     }
 
-    [1, 5, ...activeAdditionalIntervals].forEach((iv) => {
-      if (apgarParamsByInterval[iv]) {
+    [1, 5, ...activeExtendedIntervals].forEach((iv) => {
+      if (apgarParamsByInterval?.[iv]) {
         promptedIntervals.current.add(iv);
       }
     });
@@ -34,7 +53,7 @@ export const ApgarOrchestrator = () => {
     const checkIntervals = () => {
       const elapsed = Date.now() - firstBodyOut;
       const intervalsToCheck = [
-        ...activeAdditionalIntervals
+        ...activeExtendedIntervals
           .slice()
           .reverse()
           .map((iv) => ({
@@ -46,7 +65,11 @@ export const ApgarOrchestrator = () => {
       ];
 
       for (const { iv, ms } of intervalsToCheck) {
-        if (elapsed >= ms && !apgarParamsByInterval[iv] && !promptedIntervals.current.has(iv)) {
+        if (elapsed >= ms && !paramsRef.current?.[iv] && !promptedIntervals.current.has(iv)) {
+          const openInterval = currentModalRef.current;
+          if (openInterval && openInterval !== iv) {
+            finalizeUnrecordedInterval(openInterval);
+          }
           promptedIntervals.current.add(iv);
           setCurrentModal((prev) => (prev === null || prev < iv ? iv : prev));
           return;
@@ -57,10 +80,12 @@ export const ApgarOrchestrator = () => {
     checkIntervals();
     const interval = setInterval(checkIntervals, 1000);
     return () => clearInterval(interval);
-  }, [bodyOutTimes, apgarParamsByInterval, activeAdditionalIntervals, APGAR_CONFIG]);
+  }, [bodyOutTimes, apgarParamsByInterval, activeExtendedIntervals, APGAR_CONFIG, finalizeUnrecordedInterval]);
 
   const handleAutoClose = () => {
-    if (currentModal) promptedIntervals.current.add(currentModal);
+    if (currentModal) {
+      finalizeUnrecordedInterval(currentModal);
+    }
     setCurrentModal(null);
   };
 
