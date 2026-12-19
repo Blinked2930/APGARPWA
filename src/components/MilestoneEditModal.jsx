@@ -65,7 +65,7 @@ function getPartsInZone(ts, timeZone) {
 }
 
 function buildLocalTimestamp(draft) {
-  const d = new Date(
+  return new Date(
     draft.year,
     draft.month - 1,
     draft.day,
@@ -73,8 +73,7 @@ function buildLocalTimestamp(draft) {
     draft.minute,
     0,
     0
-  );
-  return d.getTime();
+  ).getTime();
 }
 
 function formatDateLabel(ts, timeZone) {
@@ -99,7 +98,7 @@ function formatTimeLabel(ts, timeZone) {
   }
 }
 
-const StepperBox = ({ label, value, onIncrement, onDecrement, suffix }) => (
+const StepperBox = ({ label, value, onIncrement, onDecrement }) => (
   <div className="flex flex-col items-center bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 min-w-0">
     <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
       {label}
@@ -114,7 +113,6 @@ const StepperBox = ({ label, value, onIncrement, onDecrement, suffix }) => (
     </button>
     <div className="py-1 text-lg sm:text-xl font-black tabular-nums text-slate-900 dark:text-white leading-none">
       {value}
-      {suffix && <span className="text-xs font-bold text-slate-400 ml-0.5">{suffix}</span>}
     </div>
     <button
       type="button"
@@ -192,15 +190,13 @@ export const MilestoneEditModal = ({
       : normalized12 === 12
         ? 0
         : normalized12;
-    const next = buildLocalTimestamp({ ...draftParts, hour24: nextHour24 });
-    setDraftTs(clampToNow(next));
+    setDraftTs(clampToNow(buildLocalTimestamp({ ...draftParts, hour24: nextHour24 })));
   };
 
   const setDraftMinute = (nextMinute) => {
     setErrorMsg('');
     const normalizedMin = ((nextMinute % 60) + 60) % 60;
-    const next = buildLocalTimestamp({ ...draftParts, minute: normalizedMin });
-    setDraftTs(clampToNow(next));
+    setDraftTs(clampToNow(buildLocalTimestamp({ ...draftParts, minute: normalizedMin })));
   };
 
   const togglePeriod = (targetPm) => {
@@ -298,9 +294,14 @@ export const MilestoneEditModal = ({
               <span className="text-2xl leading-none">{milestone.icon}</span>
             </div>
 
-            <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              {isNewAfterBodyOut ? `When did ${milestone.label} happen?` : milestone.label}
-            </h3>
+            <div className="flex items-center justify-center gap-2">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                {isNewAfterBodyOut ? `When did ${milestone.label} happen?` : milestone.label}
+              </h3>
+              <span className="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300">
+                v2
+              </span>
+            </div>
 
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
               {isNewAfterBodyOut && referenceMaxTs ? (
@@ -366,7 +367,6 @@ export const MilestoneEditModal = ({
               </div>
             ) : (
               <form onSubmit={handleSaveManual} className="w-full mt-1 space-y-3 text-left">
-                {/* Preview banner */}
                 <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50">
                   <div className="min-w-0">
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500 dark:text-indigo-400">
@@ -389,7 +389,6 @@ export const MilestoneEditModal = ({
                   </button>
                 </div>
 
-                {/* Date row */}
                 <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
                   <button
                     type="button"
@@ -404,14 +403,16 @@ export const MilestoneEditModal = ({
                   <button
                     type="button"
                     onClick={() => setDraftDatePart(1)}
-                    disabled={draftTs + DAY_MS > Date.now() && formatDateLabel(draftTs, timeZone) === formatDateLabel(Date.now(), timeZone)}
+                    disabled={
+                      draftTs + DAY_MS > Date.now() &&
+                      formatDateLabel(draftTs, timeZone) === formatDateLabel(Date.now(), timeZone)
+                    }
                     className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 disabled:opacity-40 active:scale-95 cursor-pointer"
                   >
                     +1d
                   </button>
                 </div>
 
-                {/* Hour / Minute / AM-PM steppers */}
                 <div className="grid grid-cols-3 gap-2">
                   <StepperBox
                     label="Hour"
@@ -454,7 +455,6 @@ export const MilestoneEditModal = ({
                   </div>
                 </div>
 
-                {/* Quick bedside deltas */}
                 <div className="grid grid-cols-5 gap-1.5">
                   {[
                     { label: '-15m', delta: -15 * MINUTE_MS },
