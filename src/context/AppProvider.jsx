@@ -296,6 +296,8 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
+  const resetMilestones = () => setMilestones({ ...EMPTY_MILESTONES });
+
   const toggleMilestone = (key) => {
     setMilestones(prev => ({
       ...prev,
@@ -351,7 +353,7 @@ export const AppProvider = ({ children }) => {
       existingHistory.unshift(newSession);
       localStorage.setItem('localBirthHistory', JSON.stringify(existingHistory));
       // This birth is saved, so the next one starts with no milestones
-      setMilestones({ ...EMPTY_MILESTONES });
+      resetMilestones();
     }
 
     setDeliveryStartTime(null);
@@ -466,6 +468,7 @@ export const AppProvider = ({ children }) => {
       saveCustomApgarLabels,
       resetApgarLabels,
       setMilestoneTime,
+      resetMilestones,
       toggleMilestone,
       updateActiveSessionTimes,
       playChime: playChimeWrapper,

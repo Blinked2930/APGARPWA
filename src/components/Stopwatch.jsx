@@ -3,10 +3,25 @@ import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
 import { Play, RotateCcw, AlertTriangle } from 'lucide-react';
 
+const RESET_COPY = {
+  timer: {
+    title: 'Reset Timer?',
+    message: 'This will instantly cancel the current timer and clear active timer data while keeping recorded milestones.',
+    confirm: 'Yes, Reset Timer',
+    cancel: 'Keep Running',
+  },
+  milestones: {
+    title: 'Reset Milestones?',
+    message: 'This will clear the recorded ROM, Crown, First Cry and Placenta times. The timer and saved births are not affected.',
+    confirm: 'Yes, Reset Milestones',
+    cancel: 'Keep Milestones',
+  },
+};
+
 export const Stopwatch = ({ canReset = true }) => {
-  const { deliveryStartTime, bodyOutTimes, apgar5MinParams, visualFlash, playChime, speakTime, vibrateAlert, startDelivery, stopDelivery } = useAppContext();
+  const { deliveryStartTime, bodyOutTimes, apgar5MinParams, visualFlash, playChime, speakTime, vibrateAlert, startDelivery, stopDelivery, milestones, showMilestones, resetMilestones } = useAppContext();
   const [elapsed, setElapsed] = useState(0);
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [resetTarget, setResetTarget] = useState(null); // 'timer' | 'milestones' | null
   const [isFlashing, setIsFlashing] = useState(false); 
 
   const announcedBlocks = useRef(new Set());
@@ -61,6 +76,16 @@ export const Stopwatch = ({ canReset = true }) => {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const canResetTimer = Boolean(deliveryStartTime) && canReset;
+  const canResetMilestones = canReset && showMilestones && Object.values(milestones || {}).some(Boolean);
+  const resetCopy = resetTarget ? RESET_COPY[resetTarget] : null;
+
+  const confirmReset = () => {
+    if (resetTarget === 'milestones') resetMilestones();
+    else stopDelivery();
+    setResetTarget(null);
+  };
+
   const timerLabel = !deliveryStartTime ? "TOTAL DELIVERY TIME" :
                      bodyOutTimes.length === 0 ? "TIME SINCE HEAD OUT" : 
                      "TIME SINCE BODY OUT";
@@ -91,18 +116,32 @@ export const Stopwatch = ({ canReset = true }) => {
           </button>
         )}
 
-        {deliveryStartTime && canReset && (
-          <button
-            onClick={() => setShowResetConfirm(true)}
-            className="flex items-center gap-2 px-4 py-2 text-rose-500 bg-rose-50 dark:bg-rose-900/10 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-full font-bold text-xs uppercase tracking-widest transition-colors mb-4"
-          >
-            <RotateCcw size={14} /> Cancel / Reset Timer
-          </button>
+        {(canResetTimer || canResetMilestones) && (
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+            {canResetTimer && (
+              <button
+                type="button"
+                onClick={() => setResetTarget('timer')}
+                className="flex items-center gap-2 px-4 py-2 text-rose-500 bg-rose-50 dark:bg-rose-900/10 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-full font-bold text-xs uppercase tracking-widest transition-colors"
+              >
+                <RotateCcw size={14} /> Cancel / Reset Timer
+              </button>
+            )}
+            {canResetMilestones && (
+              <button
+                type="button"
+                onClick={() => setResetTarget('milestones')}
+                className="flex items-center gap-2 px-4 py-2 text-rose-500 bg-rose-50 dark:bg-rose-900/10 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-full font-bold text-xs uppercase tracking-widest transition-colors"
+              >
+                <RotateCcw size={14} /> Reset Milestones
+              </button>
+            )}
+          </div>
         )}
 
-        {showResetConfirm && typeof document !== 'undefined' && createPortal(
+        {resetCopy && typeof document !== 'undefined' && createPortal(
           <div
-            onClick={() => setShowResetConfirm(false)}
+            onClick={() => setResetTarget(null)}
             className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm overflow-y-auto"
           >
             <div
@@ -113,26 +152,23 @@ export const Stopwatch = ({ canReset = true }) => {
                 <div className="bg-rose-100 dark:bg-rose-900/30 p-3.5 sm:p-4 rounded-full text-rose-500 dark:text-rose-400">
                   <AlertTriangle size={36} strokeWidth={2.5} />
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">Reset Timer?</h3>
+                <h3 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-slate-100">{resetCopy.title}</h3>
                 <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
-                  This will instantly cancel the current timer and clear active timer data while keeping recorded milestones.
+                  {resetCopy.message}
                 </p>
 
                 <div className="flex flex-col gap-2.5 sm:gap-3 w-full mt-2">
                   <button
-                    onClick={() => {
-                      stopDelivery();
-                      setShowResetConfirm(false);
-                    }}
+                    onClick={confirmReset}
                     className="w-full py-3.5 sm:py-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base sm:text-lg shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation"
                   >
-                    Yes, Reset Timer
+                    {resetCopy.confirm}
                   </button>
                   <button
-                    onClick={() => setShowResetConfirm(false)}
+                    onClick={() => setResetTarget(null)}
                     className="w-full py-3.5 sm:py-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all"
                   >
-                    Keep Running
+                    {resetCopy.cancel}
                   </button>
                 </div>
               </div>
