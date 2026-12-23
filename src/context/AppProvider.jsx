@@ -24,6 +24,24 @@ export const INTERVAL_TO_CONFIG_KEY = {
   20: 'INTERVAL_5',
 };
 
+const EMPTY_MILESTONES = { rom: null, crown: null, firstCry: null, placenta: null };
+
+// Older builds kept a finished birth's milestones on screen for the next birth.
+// Drop any that exactly match the last saved birth. Runs once per device.
+const loadMilestones = () => {
+  const saved = localStorage.getItem('birthMilestones');
+  const current = saved ? JSON.parse(saved) : { ...EMPTY_MILESTONES };
+  if (localStorage.getItem('carriedMilestonesCleared') === 'true') return current;
+  try {
+    const lastSaved = JSON.parse(localStorage.getItem('localBirthHistory') || '[]')[0]?.milestones || {};
+    return Object.fromEntries(
+      Object.entries(current).map(([key, ts]) => [key, ts && ts === lastSaved[key] ? null : ts])
+    );
+  } catch {
+    return current;
+  }
+};
+
 export const AppProvider = ({ children }) => {
   const [deliveryStartTime, setDeliveryStartTime] = useState(() => {
     const saved = localStorage.getItem('deliveryStartTime');
@@ -106,10 +124,7 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  const [milestones, setMilestones] = useState(() => {
-    const saved = localStorage.getItem('birthMilestones');
-    return saved ? JSON.parse(saved) : { rom: null, crown: null, firstCry: null, placenta: null };
-  });
+  const [milestones, setMilestones] = useState(loadMilestones);
 
   const [audioMode, setAudioMode] = useState(() => {
     return localStorage.getItem('audioMode') || 'VOICE';
@@ -170,6 +185,7 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem('birthMilestones', JSON.stringify(milestones));
+    localStorage.setItem('carriedMilestonesCleared', 'true');
   }, [milestones]);
 
   useEffect(() => {
@@ -329,6 +345,8 @@ export const AppProvider = ({ children }) => {
       const existingHistory = JSON.parse(localStorage.getItem('localBirthHistory') || '[]');
       existingHistory.unshift(newSession);
       localStorage.setItem('localBirthHistory', JSON.stringify(existingHistory));
+      // This birth is saved, so the next one starts with no milestones
+      setMilestones({ ...EMPTY_MILESTONES });
     }
 
     setDeliveryStartTime(null);
