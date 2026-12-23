@@ -74,7 +74,7 @@ const MainTimerView = () => {
       )}
 
       <div>
-        <Stopwatch />
+        <Stopwatch canReset={!isSummaryReady} />
       </div>
 
       {!isSummaryReady && (

@@ -60,11 +60,7 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
   const [scores, setScores] = useState(() => existingParams?.scores || {});
   const [canClose, setCanClose] = useState(false);
   const isSubmittingRef = useRef(false);
-
-  useEffect(() => {
-    isSubmittingRef.current = false;
-    setScores(existingParams?.scores ? { ...existingParams.scores } : {});
-  }, [interval, existingParams]);
+  const scoresRef = useRef(scores);
 
   useEffect(() => {
     const timer = setTimeout(() => setCanClose(true), 200);
@@ -72,11 +68,26 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
   }, []);
 
   const handleScore = (categoryId, value) => {
-    setScores((prev) => ({ ...prev, [categoryId]: value }));
+    const next = { ...scoresRef.current, [categoryId]: value };
+    scoresRef.current = next;
+    setScores(next);
+
+    // Keep a live, unfinished score as it is entered, so it survives the next
+    // APGAR coming due, a tab change or a reload
+    if (!historicalSession && (!existingParams || existingParams.inProgress)) {
+      saveApgarScore(interval, { scores: next, inProgress: true, timeCompleted: Date.now() });
+    }
   };
 
   const isComplete = APGAR_CATEGORY_META.every((c) => scores[c.id] !== undefined);
   const isStarted = Object.keys(scores).length > 0;
+
+  const isAlreadySaved = () => {
+    if (!existingParams) return false;
+    if (!isStarted) return true;
+    if (existingParams.skipped || Boolean(existingParams.inProgress) === isComplete) return false;
+    return APGAR_CATEGORY_META.every((c) => scores[c.id] === existingParams.scores?.[c.id]);
+  };
 
   const handleSubmit = (e) => {
     if (e) {
@@ -86,14 +97,26 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
 
+    // Nothing changed, so leave the saved score and its time alone
+    if (isAlreadySaved()) {
+      onClose?.();
+      return;
+    }
+
+    // Correcting a score later must not move the time it was taken
+    const wasCompleted = existingParams && !existingParams.skipped && !existingParams.inProgress;
+    const timeCompleted = historicalSession || wasCompleted
+      ? existingParams?.timeCompleted ?? null
+      : Date.now();
+
     let scorePayload = {};
     if (isComplete) {
       const total = Object.values(scores).reduce((a, b) => a + b, 0);
-      scorePayload = { scores, total, timeCompleted: Date.now(), inProgress: false };
+      scorePayload = { scores, total, timeCompleted, inProgress: false };
     } else if (isStarted) {
-      scorePayload = { scores, inProgress: true, timeCompleted: Date.now() };
+      scorePayload = { scores, inProgress: true, timeCompleted };
     } else {
-      scorePayload = { skipped: true, timeCompleted: Date.now(), inProgress: false };
+      scorePayload = { skipped: true, timeCompleted, inProgress: false };
     }
 
     if (onHistoricalSave) {
@@ -105,10 +128,18 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
     onClose?.();
   };
 
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget && canClose) {
-      handleSubmit(e);
+  const handleDismiss = (e) => {
+    if (!canClose) return;
+    // Closing an empty score on a saved birth is a cancel, not a skip
+    if (historicalSession && !isStarted) {
+      onClose?.();
+      return;
     }
+    handleSubmit(e);
+  };
+
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) handleDismiss(e);
   };
 
   return (
@@ -130,9 +161,7 @@ export const ApgarModal = ({ interval, onClose, historicalSession, onHistoricalS
           </h2>
           <button
             type="button"
-            onClick={(e) => {
-              if (canClose) handleSubmit(e);
-            }}
+            onClick={handleDismiss}
             className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all font-bold text-[9px] uppercase tracking-tighter cursor-pointer"
           >
             ✕

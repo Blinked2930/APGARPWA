@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, ChevronDown, ChevronUp, Activity } from 'lucide-react';
 import { ApgarModal } from './ApgarModal';
 import { MilestoneEditModal } from './MilestoneEditModal';
+import { alignToHeadOut, getBirthOrderError } from '../utils/milestoneTime';
 import { useAppContext } from '../context/AppProvider';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
@@ -22,6 +23,7 @@ const MILESTONE_META = {
 
 const formatDuration = (start, end) => {
   if (!start || !end) return 'In Progress...';
+  if (end < start) return '—';
   const totalSecs = Math.floor((end - start) / 1000);
   const m = Math.floor(totalSecs / 60);
   const s = totalSecs % 60;
@@ -485,7 +487,9 @@ export const HistoryTab = () => {
       sessionToUpdate.deliveryStartTime = nextTs || sessionToUpdate.deliveryStartTime;
     } else if (fieldKey === 'bodyOut') {
       const rest = existingBodyOut.slice(1);
-      sessionToUpdate.bodyOutTimes = nextTs ? [nextTs, ...rest] : rest;
+      sessionToUpdate.bodyOutTimes = nextTs
+        ? [alignToHeadOut('bodyOut', nextTs, sessionToUpdate.deliveryStartTime), ...rest]
+        : rest;
     } else {
       sessionToUpdate.milestones = {
         ...existingMilestones,
@@ -588,6 +592,14 @@ export const HistoryTab = () => {
         referenceMaxTs={activeMilestoneSession?.bodyOutTimes?.[0] || null}
         allowClear={activeMilestoneMeta?.allowClear ?? true}
         timeZone={activeMilestoneSession?.recordedTimeZone}
+        validate={(ts) =>
+          getBirthOrderError(
+            milestoneModal.fieldKey,
+            ts,
+            activeMilestoneSession?.deliveryStartTime,
+            activeMilestoneSession?.bodyOutTimes?.[0]
+          )
+        }
         onClose={() => setMilestoneModal({ isOpen: false, fieldKey: null, session: null, index: null })}
         onSave={handleMilestoneSave}
       />

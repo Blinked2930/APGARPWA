@@ -4,6 +4,7 @@ import { useAppContext } from '../context/AppProvider';
 import { FileText, Edit2, CheckCircle2, Plus } from 'lucide-react';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
 import { MilestoneEditModal } from './MilestoneEditModal';
+import { alignToHeadOut, getBirthOrderError } from '../utils/milestoneTime';
 
 const FIELD_META = {
   rom: { id: 'rom', label: 'ROM (Membranes Ruptured)', icon: '💧', allowClear: true },
@@ -89,7 +90,7 @@ export const SummaryScreen = () => {
   };
 
   const formatDuration = (ms) => {
-    if (!ms) return 'N/A';
+    if (!Number.isFinite(ms) || ms < 0) return 'N/A';
     const totalSecs = Math.floor(ms / 1000);
     const m = Math.floor(totalSecs / 60);
     const s = totalSecs % 60;
@@ -232,7 +233,7 @@ export const SummaryScreen = () => {
     if (editingField === 'bodyOut') {
       const rest = Array.isArray(bodyOutTimes) ? bodyOutTimes.slice(1) : [];
       updateActiveSessionTimes({
-        nextBodyOutTimes: nextTs ? [nextTs, ...rest] : rest,
+        nextBodyOutTimes: nextTs ? [alignToHeadOut('bodyOut', nextTs, deliveryStartTime), ...rest] : rest,
       });
       return;
     }
@@ -282,7 +283,7 @@ export const SummaryScreen = () => {
           </span>
         </button>
 
-        {bodyOutTimes.map((ts, idx) => (
+        {(hasBodyOut ? bodyOutTimes : [null]).map((ts, idx) => (
           <button
             key={idx}
             type="button"
@@ -297,10 +298,16 @@ export const SummaryScreen = () => {
               Baby Out {idx > 0 ? `(${idx + 1})` : ''}
             </span>
             <span className="font-black flex flex-wrap items-center gap-3 sm:justify-end text-[1.1rem]">
-              <span className="bg-rose-100 dark:bg-rose-900/40 px-3 rounded-lg text-rose-500">+{formatDuration(ts - deliveryStartTime)}</span>
-              <span className="flex items-center">
-                {formatTimestamp(ts, recordedTimeZone)}
-              </span>
+              {ts ? (
+                <>
+                  <span className="bg-rose-100 dark:bg-rose-900/40 px-3 rounded-lg text-rose-500">+{formatDuration(ts - deliveryStartTime)}</span>
+                  <span className="flex items-center">
+                    {formatTimestamp(ts, recordedTimeZone)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-slate-400 dark:text-slate-500 font-semibold">—</span>
+              )}
             </span>
           </button>
         ))}
@@ -398,6 +405,7 @@ export const SummaryScreen = () => {
         startInManualMode={isPreBirthBlank}
         allowClear={activeMeta?.allowClear ?? true}
         timeZone={recordedTimeZone}
+        validate={(ts) => getBirthOrderError(editingField, ts, deliveryStartTime, bodyOutTimes?.[0])}
         onClose={() => setEditingField(null)}
         onSave={handleSaveField}
       />

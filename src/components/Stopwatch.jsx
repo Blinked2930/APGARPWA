@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { useAppContext } from '../context/AppProvider';
 import { Play, RotateCcw, AlertTriangle } from 'lucide-react';
 
-export const Stopwatch = () => {
-  const { deliveryStartTime, bodyOutTimes, apgar5MinParams, visualFlash, playChime, speakTime, startDelivery, stopDelivery } = useAppContext();
+export const Stopwatch = ({ canReset = true }) => {
+  const { deliveryStartTime, bodyOutTimes, apgar5MinParams, visualFlash, playChime, speakTime, vibrateAlert, startDelivery, stopDelivery } = useAppContext();
   const [elapsed, setElapsed] = useState(0);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false); 
@@ -20,7 +20,7 @@ export const Stopwatch = () => {
     }
 
     const interval = setInterval(() => {
-      const now = apgar5MinParams ? apgar5MinParams.timeCompleted : Date.now();
+      const now = Date.now();
       
       const visualStartTime = bodyOutTimes.length > 0 ? bodyOutTimes[0] : deliveryStartTime;
       setElapsed(now - visualStartTime);
@@ -39,6 +39,8 @@ export const Stopwatch = () => {
               setTimeout(() => setIsFlashing(false), 1000); 
           }
           
+          vibrateAlert();
+
           const liveMode = localStorage.getItem('audioMode') || 'VOICE';
           
           if (liveMode === 'VOICE') {
@@ -50,7 +52,7 @@ export const Stopwatch = () => {
     }, 250); 
 
     return () => clearInterval(interval);
-  }, [deliveryStartTime, apgar5MinParams, bodyOutTimes, playChime, speakTime, visualFlash]);
+  }, [deliveryStartTime, apgar5MinParams, bodyOutTimes, playChime, speakTime, vibrateAlert, visualFlash]);
 
   const formatTime = (ms) => {
     const totalSeconds = Math.floor(ms / 1000);
@@ -89,7 +91,7 @@ export const Stopwatch = () => {
           </button>
         )}
 
-        {deliveryStartTime && !apgar5MinParams && (
+        {deliveryStartTime && canReset && (
           <button
             onClick={() => setShowResetConfirm(true)}
             className="flex items-center gap-2 px-4 py-2 text-rose-500 bg-rose-50 dark:bg-rose-900/10 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-full font-bold text-xs uppercase tracking-widest transition-colors mb-4"

@@ -2,22 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Clock, Eraser, CalendarClock, Check, X, AlertTriangle } from 'lucide-react';
-
-function splitTimestampParts(ts) {
-  const d = new Date(ts || Date.now());
-  const pad = (n) => String(n).padStart(2, '0');
-  return {
-    dateStr: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    timeStr: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  };
-}
-
-function combineTimestampParts(dateStr, timeStr) {
-  if (!dateStr || !timeStr) return NaN;
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  return new Date(year, month - 1, day, hours, minutes, 0, 0).getTime();
-}
+import { splitTimestampParts, combineTimestampParts } from '../utils/milestoneTime';
 
 export const MilestoneEditModal = ({
   isOpen,
@@ -28,6 +13,7 @@ export const MilestoneEditModal = ({
   startInManualMode = false,
   allowClear = true,
   timeZone,
+  validate,
   onClose,
   onSave,
 }) => {
@@ -41,13 +27,13 @@ export const MilestoneEditModal = ({
     if (!isOpen) return;
     const seedTs = timestamp || referenceMaxTs || Date.now();
     const clamped = Math.min(seedTs, Date.now());
-    const parts = splitTimestampParts(clamped);
+    const parts = splitTimestampParts(clamped, timeZone);
     setDateInput(parts.dateStr);
     setTimeInput(parts.timeStr);
     setPickingManualTime(Boolean(startInManualMode));
     setConfirmAction(null);
     setErrorMsg('');
-  }, [isOpen, timestamp, referenceMaxTs, startInManualMode, milestone?.id]);
+  }, [isOpen, timestamp, referenceMaxTs, startInManualMode, milestone?.id, timeZone]);
 
   if (!isOpen || !milestone || typeof document === 'undefined') return null;
 
@@ -58,14 +44,25 @@ export const MilestoneEditModal = ({
     return new Date(ts).toLocaleTimeString([], opts);
   };
 
-  const todayDateStr = splitTimestampParts(Date.now()).dateStr;
+  const todayDateStr = splitTimestampParts(Date.now(), timeZone).dateStr;
 
   const handleSaveManual = (e) => {
     e.preventDefault();
-    const parsed = combineTimestampParts(dateInput, timeInput);
+    const saved = timestamp ? splitTimestampParts(timestamp, timeZone) : null;
+    if (saved && saved.dateStr === dateInput && saved.timeStr === timeInput) {
+      // Unchanged: keep the original seconds
+      onClose();
+      return;
+    }
+    const parsed = combineTimestampParts(dateInput, timeInput, timeZone);
     if (Number.isNaN(parsed)) return;
     if (parsed > Date.now()) {
       setErrorMsg('Cannot set milestone time in the future.');
+      return;
+    }
+    const orderError = validate?.(parsed);
+    if (orderError) {
+      setErrorMsg(orderError);
       return;
     }
     onSave(parsed);
@@ -73,6 +70,11 @@ export const MilestoneEditModal = ({
   };
 
   const handleSetNowClick = () => {
+    const orderError = validate?.(Date.now());
+    if (orderError) {
+      setErrorMsg(orderError);
+      return;
+    }
     if (timestamp) {
       setConfirmAction('now');
       return;
@@ -175,6 +177,11 @@ export const MilestoneEditModal = ({
 
             {!pickingManualTime ? (
               <div className="flex flex-col gap-2.5 w-full mt-2">
+                {errorMsg && (
+                  <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                    {errorMsg}
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={handleSetNowClick}
