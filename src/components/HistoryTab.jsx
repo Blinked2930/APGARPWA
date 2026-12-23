@@ -1,12 +1,29 @@
+// src/components/HistoryTab.jsx
 import React, { useState, useEffect } from 'react';
-import { format } from "date-fns";
-import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, Clock, ChevronDown, ChevronUp, Activity } from "lucide-react";
+import { createPortal } from 'react-dom';
+import { format } from 'date-fns';
+import { CalendarDays, CheckCircle2, Trash2, AlertTriangle, Edit2, Info, ChevronDown, ChevronUp, Activity } from 'lucide-react';
 import { ApgarModal } from './ApgarModal';
+import { MilestoneEditModal } from './MilestoneEditModal';
+import { alignToHeadOut, getBirthOrderError } from '../utils/milestoneTime';
 import { useAppContext } from '../context/AppProvider';
 import { getApgarCategoryLabel } from '../utils/apgarLabels';
 
+const MODAL_BACKDROP_CLASS =
+  'fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-[2px]';
+
+const MILESTONE_META = {
+  rom: { id: 'rom', label: 'ROM', icon: '💧', allowClear: true },
+  crown: { id: 'crown', label: 'Crowning', icon: '👑', allowClear: true },
+  headOut: { id: 'headOut', label: 'Head Out', icon: '👶', allowClear: false },
+  bodyOut: { id: 'bodyOut', label: 'Body Out', icon: '🍼', allowClear: true },
+  firstCry: { id: 'firstCry', label: 'First Cry', icon: '🗣️', allowClear: true },
+  placenta: { id: 'placenta', label: 'Placenta', icon: '🩸', allowClear: true },
+};
+
 const formatDuration = (start, end) => {
   if (!start || !end) return 'In Progress...';
+  if (end < start) return '—';
   const totalSecs = Math.floor((end - start) / 1000);
   const m = Math.floor(totalSecs / 60);
   const s = totalSecs % 60;
@@ -18,7 +35,11 @@ const getTimezoneBadge = (tz) => {
     const options = { timeZoneName: 'short' };
     if (tz) options.timeZone = tz;
     const formatted = new Date().toLocaleTimeString('en-us', options).split(' ').pop();
-    return <span className="text-[10px] bg-slate-200/50 dark:bg-slate-700 text-slate-500 rounded px-1 ml-1">{formatted}</span>;
+    return (
+      <span className="text-[10px] bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded px-1.5 py-0.5 ml-1.5 shrink-0 whitespace-nowrap">
+        {formatted}
+      </span>
+    );
   } catch (e) {
     return null;
   }
@@ -31,80 +52,24 @@ const formatTimeWithTz = (ts, tz) => {
     if (tz) options.timeZone = tz;
     return new Date(ts).toLocaleTimeString('en-us', options);
   } catch (e) {
-    return format(new Date(ts), "h:mm:ss a");
+    return format(new Date(ts), 'h:mm:ss a');
   }
 };
 
-const toDatetimeLocal = (timestamp) => {
-  if (!timestamp) return '';
-  const date = new Date(timestamp);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-
-const fromDatetimeLocal = (str) => {
-  if (!str) return null;
-  return new Date(str).getTime();
-};
-
-const EditSessionModal = ({ session, onClose, onSave }) => {
-  const [headOut, setHeadOut] = useState(toDatetimeLocal(session.deliveryStartTime));
-  const [bodyOut, setBodyOut] = useState(session.bodyOutTimes?.[0] ? toDatetimeLocal(session.bodyOutTimes[0]) : '');
-
-  const handleSubmit = () => {
-    const updatedSession = {
-      ...session,
-      deliveryStartTime: fromDatetimeLocal(headOut) || session.deliveryStartTime,
-      bodyOutTimes: bodyOut ? [fromDatetimeLocal(bodyOut)] : []
-    };
-    onSave(updatedSession);
-  };
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800">
-        <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-          <Clock className="text-indigo-500" /> Edit Times
-        </h3>
-
-        <div className="space-y-5 mb-8">
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Head Out Time</label>
-            <input
-              type="datetime-local"
-              value={headOut}
-              onChange={(e) => setHeadOut(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Body Out Time (Optional)</label>
-            <input
-              type="datetime-local"
-              value={bodyOut}
-              onChange={(e) => setBodyOut(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-slate-800 dark:text-slate-100 font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-3 w-full">
-          <button onClick={handleSubmit} className="w-full py-4 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-lg shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation">
-            Save Changes
-          </button>
-          <button onClick={onClose} className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalState, onEditScore, onFullEdit, customApgarLabels }) => {
+const SessionCard = ({
+  session,
+  isActive,
+  index,
+  deleteSingleSession,
+  setModalState,
+  onEditScore,
+  onEditMilestone,
+  customApgarLabels,
+}) => {
   const [expanded, setExpanded] = useState(isActive);
 
   const dateObj = new Date(session.deliveryStartTime);
-  const dateFormatted = format(dateObj, "MMM do, yyyy");
+  const dateFormatted = format(dateObj, 'MMM do, yyyy');
   const tz = session.recordedTimeZone;
 
   const headOutTime = formatTimeWithTz(session.deliveryStartTime, tz);
@@ -122,20 +87,22 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
       message: 'Are you sure you want to delete this specific birth record? This cannot be undone.',
       onConfirm: () => {
         deleteSingleSession(index);
-      }
+      },
     });
   };
 
   const renderScores = (params, interval) => {
     const s = params?.scores;
     const hasScores = s && !params?.skipped && Object.keys(s).length > 0;
-    const scoreRows = hasScores ? [
-      { id: 'appearance', val: s.appearance },
-      { id: 'pulse', val: s.pulse },
-      { id: 'grimace', val: s.grimace },
-      { id: 'activity', val: s.activity },
-      { id: 'respiration', val: s.respiration },
-    ] : [];
+    const scoreRows = hasScores
+      ? [
+          { id: 'appearance', val: s.appearance },
+          { id: 'pulse', val: s.pulse },
+          { id: 'grimace', val: s.grimace },
+          { id: 'activity', val: s.activity },
+          { id: 'respiration', val: s.respiration },
+        ]
+      : [];
 
     return (
       <div
@@ -143,29 +110,34 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
         onClick={(e) => e.stopPropagation()}
       >
         {hasScores ? (
-          <>
-            {scoreRows.map((row, rIdx) => (
-              <div
-                key={row.id}
-                className={`flex justify-between w-full gap-2 ${
-                  rIdx < scoreRows.length - 1
-                    ? 'border-b border-slate-100 dark:border-slate-700/50 pb-0.5'
-                    : 'pt-0.5 mb-2'
-                }`}
-              >
-                <span>{getApgarCategoryLabel(row.id, customApgarLabels)}:</span>
-                <span className="font-black shrink-0">{row.val ?? '-'}</span>
-              </div>
-            ))}
-          </>
+          scoreRows.map((row, rIdx) => (
+            <div
+              key={row.id}
+              className={`flex justify-between w-full gap-2 ${
+                rIdx < scoreRows.length - 1
+                  ? 'border-b border-slate-100 dark:border-slate-700/50 pb-0.5'
+                  : 'pt-0.5 mb-2'
+              }`}
+            >
+              <span>{getApgarCategoryLabel(row.id, customApgarLabels)}:</span>
+              <span className="font-black shrink-0">{row.val ?? '-'}</span>
+            </div>
+          ))
         ) : (
-          <div className="text-center font-bold text-slate-400 py-2 mb-1 bg-slate-100 dark:bg-slate-800 rounded-lg">No scores recorded</div>
+          <div className="text-center font-bold text-slate-400 py-2 mb-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+            No scores recorded
+          </div>
         )}
 
         {!isActive && (
           <button
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEditScore(interval, session, index); }}
-            className="mt-2 flex items-center justify-center gap-1.5 py-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition-colors rounded-xl font-black uppercase tracking-wider text-[11px] w-full active:scale-95"
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onEditScore(interval, session, index);
+            }}
+            className="mt-2 flex items-center justify-center gap-1.5 py-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition-colors rounded-xl font-black uppercase tracking-wider text-[11px] w-full active:scale-95 cursor-pointer"
           >
             <Edit2 size={14} /> {hasScores ? `Edit ${interval}-Min` : `Add ${interval}-Min`}
           </button>
@@ -181,58 +153,70 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
     return `${params.total ?? '?'}/10`;
   };
 
-  const MilestoneRow = ({ label, ts, icon }) => {
-    if (!ts) return null;
-    return (
-      <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl mb-1.5 border border-emerald-100/50 dark:border-emerald-800/30">
-        <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
-          <span className="text-sm">{icon}</span> {label}
+  const renderMilestonePill = (fieldKey) => {
+    const meta = MILESTONE_META[fieldKey];
+    const ts =
+      fieldKey === 'headOut'
+        ? session.deliveryStartTime
+        : fieldKey === 'bodyOut'
+          ? bodyOutMs
+          : m[fieldKey] || null;
+    const hasValue = Boolean(ts);
+
+    const pillContent = (
+      <div
+        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition-colors ${
+          hasValue
+            ? 'bg-emerald-50/80 hover:bg-emerald-100/80 dark:bg-emerald-900/10 dark:hover:bg-emerald-900/20 border-emerald-100/60 dark:border-emerald-800/40'
+            : 'bg-slate-50/90 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 border-dashed border-slate-200 dark:border-slate-700'
+        }`}
+      >
+        <span
+          className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
+            hasValue
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <span className="text-sm">{meta.icon}</span> {meta.label}
         </span>
-        <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
-          {formatTimeWithTz(ts, tz)} {getTimezoneBadge(tz)}
+        <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center shrink-0 whitespace-nowrap">
+          {hasValue ? (
+            <>
+              {formatTimeWithTz(ts, tz)} {getTimezoneBadge(tz)}
+            </>
+          ) : (
+            <span className="text-slate-400 dark:text-slate-500 font-bold">—</span>
+          )}
         </span>
       </div>
     );
-  };
 
-  const renderCryAndPlacentaPair = () => {
-    const hasCry = Boolean(m.firstCry);
-    const hasPlacenta = Boolean(m.placenta);
-    if (!hasCry && !hasPlacenta) return null;
-
-    if (hasCry && hasPlacenta) {
-      return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
-          <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30">
-            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
-              <span className="text-sm">🗣️</span> First Cry
-            </span>
-            <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
-              {formatTimeWithTz(m.firstCry, tz)} {getTimezoneBadge(tz)}
-            </span>
-          </div>
-          <div className="flex justify-between items-center bg-emerald-50/80 dark:bg-emerald-900/10 px-3 py-2 rounded-xl border border-emerald-100/50 dark:border-emerald-800/30">
-            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
-              <span className="text-sm">🩸</span> Placenta
-            </span>
-            <span className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
-              {formatTimeWithTz(m.placenta, tz)} {getTimezoneBadge(tz)}
-            </span>
-          </div>
-        </div>
-      );
+    if (isActive) {
+      return <div key={fieldKey}>{pillContent}</div>;
     }
 
     return (
-      <div className="mb-4">
-        <MilestoneRow label="First Cry" ts={m.firstCry} icon="🗣️" />
-        <MilestoneRow label="Placenta" ts={m.placenta} icon="🩸" />
-      </div>
+      <button
+        key={fieldKey}
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onEditMilestone(fieldKey, session, index);
+        }}
+        className="w-full text-left active:scale-[0.99] transition-transform touch-manipulation cursor-pointer"
+      >
+        {pillContent}
+      </button>
     );
   };
 
   let cardStyles = 'bg-white border-slate-100 dark:bg-slate-800 dark:border-slate-700';
-  if (isActive) cardStyles = 'bg-indigo-50/30 border-indigo-200 shadow-indigo-500/10 shadow-lg dark:bg-indigo-900/10 dark:border-indigo-800/50';
+  if (isActive) {
+    cardStyles =
+      'bg-indigo-50/30 border-indigo-200 shadow-indigo-500/10 shadow-lg dark:bg-indigo-900/10 dark:border-indigo-800/50';
+  }
 
   const visibleScoreIntervals = [
     { iv: 1, params: session.apgar1MinParams, color: 'text-violet-600 dark:text-violet-400' },
@@ -245,78 +229,144 @@ const SessionCard = ({ session, isActive, index, deleteSingleSession, setModalSt
   ];
 
   return (
-    <div className={`p-4 sm:p-6 rounded-[2rem] shadow-sm border-2 ${cardStyles} mb-4 relative overflow-hidden group`}>
+    <div className={`p-4 sm:p-6 rounded-[2rem] shadow-sm border-2 ${cardStyles} mb-4 relative overflow-visible group`}>
       {isActive && (
-        <div className="absolute top-0 right-0 bg-indigo-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl flex items-center gap-1.5 uppercase tracking-wider shadow-sm">
+        <div className="absolute top-0 right-0 bg-indigo-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl rounded-tr-[1.85rem] flex items-center gap-1.5 uppercase tracking-wider shadow-sm">
           <Activity size={12} className="animate-pulse" /> Live Recording
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-5 mt-2">
+      <div className="flex justify-between items-center mb-4 mt-1">
         <div className="font-black text-xl sm:text-2xl text-slate-800 dark:text-slate-100">{dateFormatted}</div>
 
         {!isActive && (
-          <div className="flex gap-2">
-            <button onClick={() => onFullEdit(session, index)} className="p-2 sm:p-2.5 bg-slate-50 hover:bg-indigo-50 text-slate-400 hover:text-indigo-600 dark:bg-slate-900/50 dark:hover:bg-indigo-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700" title="Edit Times">
-              <Edit2 size={16} />
-            </button>
-            <button onClick={handleDelete} className="p-2 sm:p-2.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 dark:bg-slate-900/50 dark:hover:bg-rose-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700" title="Delete Session">
-              <Trash2 size={16} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="p-2 sm:p-2.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 dark:bg-slate-900/50 dark:hover:bg-rose-900/50 rounded-xl transition-colors border border-slate-100 dark:border-slate-700 cursor-pointer"
+            title="Delete Session"
+          >
+            <Trash2 size={16} />
+          </button>
         )}
       </div>
 
-      {(m.rom || m.crown) && (
-        <div className="mb-3">
-          <MilestoneRow label="ROM" ts={m.rom} icon="💧" />
-          <MilestoneRow label="Crowning" ts={m.crown} icon="👑" />
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+        {renderMilestonePill('rom')}
+        {renderMilestonePill('crown')}
+      </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start mb-3 gap-3">
-        <div className="w-full sm:w-auto">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between sm:justify-start sm:gap-2 bg-slate-50 dark:bg-slate-900/30 p-2 sm:p-0 sm:bg-transparent rounded-lg">
-              <span className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest w-16 sm:w-20">Head Out:</span>
-              <span className="text-sm sm:text-base text-slate-700 dark:text-slate-300 font-semibold flex items-center">
+      {isActive ? (
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2.5 gap-2.5 bg-slate-50/70 dark:bg-slate-900/30 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-700/70">
+          <div className="flex flex-col gap-1.5 w-full sm:w-auto">
+            <div className="flex items-center justify-between sm:justify-start sm:gap-3">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Head Out:</span>
+              <span className="text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center whitespace-nowrap">
                 {headOutTime} {getTimezoneBadge(tz)}
               </span>
             </div>
             {bodyOutTime && (
-              <div className="flex items-center justify-between sm:justify-start sm:gap-2 bg-slate-50 dark:bg-slate-900/30 p-2 sm:p-0 sm:bg-transparent rounded-lg">
-                <span className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest w-16 sm:w-20">Body Out:</span>
-                <span className="text-sm sm:text-base text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-2">
-                  <span className="flex items-center">{bodyOutTime} {getTimezoneBadge(tz)}</span>
-                  <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-500 text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-md">
+              <div className="flex items-center justify-between sm:justify-start sm:gap-3">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Body Out:</span>
+                <span className="text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-2 whitespace-nowrap">
+                  <span>{bodyOutTime} {getTimezoneBadge(tz)}</span>
+                  <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-500 text-[10px] px-1.5 py-0.5 rounded-md">
                     +{headToBodyDuration}
                   </span>
                 </span>
               </div>
             )}
           </div>
-        </div>
 
-        <div className="text-left sm:text-right bg-slate-50 dark:bg-slate-900/30 p-3 rounded-2xl w-full sm:w-auto border border-slate-100 dark:border-slate-700">
-          <div className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest mb-0.5">Total Delivery</div>
-          <div className={`font-black text-lg sm:text-xl ${isActive ? 'text-indigo-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
-            {formatDuration(session.deliveryStartTime, session.apgar5MinParams?.timeCompleted)}
+          <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-700/60">
+            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Total Delivery</div>
+            <div className="font-black text-lg sm:text-xl text-indigo-500 whitespace-nowrap">
+              {formatDuration(session.deliveryStartTime, session.apgar5MinParams?.timeCompleted)}
+            </div>
           </div>
         </div>
+      ) : (
+        <div className="space-y-2.5 mb-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditMilestone('headOut', session, index);
+              }}
+              className="flex items-center justify-between gap-3 bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/40 dark:hover:bg-slate-800/70 px-3.5 py-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700 text-left transition-colors cursor-pointer"
+            >
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <span className="text-sm">{MILESTONE_META.headOut.icon}</span> Head Out
+              </span>
+              <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center shrink-0 whitespace-nowrap">
+                {headOutTime} {getTimezoneBadge(tz)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditMilestone('bodyOut', session, index);
+              }}
+              className="flex items-center justify-between gap-3 bg-rose-50/75 hover:bg-rose-100/75 dark:bg-rose-900/15 dark:hover:bg-rose-900/25 px-3.5 py-2.5 rounded-xl border border-rose-200/70 dark:border-rose-800/40 text-left transition-colors cursor-pointer"
+            >
+              <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 dark:text-rose-400 uppercase tracking-widest flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <span className="text-sm">{MILESTONE_META.bodyOut.icon}</span> Body Out
+              </span>
+              <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                {bodyOutTime ? (
+                  <>
+                    <span>{bodyOutTime}</span>
+                    {headToBodyDuration && (
+                      <span className="bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 text-[10px] px-1.5 py-0.5 rounded-md font-bold">
+                        +{headToBodyDuration}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-slate-400 dark:text-slate-500 font-bold">—</span>
+                )}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-900/40 px-4 py-3 rounded-2xl border border-slate-100 dark:border-slate-700">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">
+              Total Delivery
+            </span>
+            <span className="font-black text-lg sm:text-xl text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+              {formatDuration(session.deliveryStartTime, session.apgar5MinParams?.timeCompleted)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+        {renderMilestonePill('firstCry')}
+        {renderMilestonePill('placenta')}
       </div>
 
-      {renderCryAndPlacentaPair()}
-
-      <div className="w-full border-b border-slate-100 dark:border-slate-700/50 mb-4"></div>
+      <div className="w-full border-b border-slate-100 dark:border-slate-700/50 mb-4" />
 
       <div
         className="grid grid-cols-1 sm:grid-cols-2 gap-3 cursor-pointer"
         onClick={() => setExpanded(!expanded)}
       >
         {visibleScoreIntervals.map(({ iv, params, color }) => (
-          <div key={iv} className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-start items-center h-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-700 relative">
+          <div
+            key={iv}
+            className="bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-start items-center h-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-700 relative"
+          >
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{iv}-Min Score</span>
-            <span className={`text-2xl sm:text-3xl font-black ${params?.inProgress ? 'text-amber-500' : params?.skipped ? 'text-slate-400' : color}`}>
+            <span
+              className={`text-2xl sm:text-3xl font-black ${
+                params?.inProgress ? 'text-amber-500' : params?.skipped ? 'text-slate-400' : color
+              }`}
+            >
               {formatScoreTitle(params)}
             </span>
 
@@ -350,12 +400,12 @@ export const HistoryTab = () => {
     apgar20MinParams,
     milestones,
     recordedTimeZone,
-    customApgarLabels
+    customApgarLabels,
   } = useAppContext();
 
   const [modalState, setModalState] = useState({ isOpen: false, type: '', title: '', message: '', onConfirm: null });
   const [editApgarModal, setEditApgarModal] = useState({ isOpen: false, interval: null, session: null, index: null });
-  const [fullEditModal, setFullEditModal] = useState({ isOpen: false, session: null, index: null });
+  const [milestoneModal, setMilestoneModal] = useState({ isOpen: false, fieldKey: null, session: null, index: null });
 
   const [historyList, setHistoryList] = useState(() => {
     const saved = localStorage.getItem('localBirthHistory');
@@ -366,17 +416,19 @@ export const HistoryTab = () => {
     localStorage.setItem('localBirthHistory', JSON.stringify(historyList));
   }, [historyList]);
 
-  const activeSession = deliveryStartTime ? {
-    deliveryStartTime,
-    bodyOutTimes,
-    apgar1MinParams,
-    apgar5MinParams,
-    apgar10MinParams,
-    apgar15MinParams,
-    apgar20MinParams,
-    milestones,
-    recordedTimeZone
-  } : null;
+  const activeSession = deliveryStartTime
+    ? {
+        deliveryStartTime,
+        bodyOutTimes,
+        apgar1MinParams,
+        apgar5MinParams,
+        apgar10MinParams,
+        apgar15MinParams,
+        apgar20MinParams,
+        milestones,
+        recordedTimeZone,
+      }
+    : null;
 
   const handleDeleteAll = () => {
     setModalState({
@@ -386,7 +438,7 @@ export const HistoryTab = () => {
       message: 'This will permanently delete all recorded birth sessions from this device. This cannot be undone.',
       onConfirm: () => {
         setHistoryList([]);
-      }
+      },
     });
   };
 
@@ -405,8 +457,8 @@ export const HistoryTab = () => {
     setEditApgarModal({ isOpen: true, interval, session, index });
   };
 
-  const openFullEdit = (session, index) => {
-    setFullEditModal({ isOpen: true, session, index });
+  const openMilestoneEdit = (fieldKey, session, index) => {
+    setMilestoneModal({ isOpen: true, fieldKey, session, index });
   };
 
   const handleHistoricalApgarSave = (interval, scoreData) => {
@@ -422,12 +474,41 @@ export const HistoryTab = () => {
     setEditApgarModal({ isOpen: false });
   };
 
-  const handleFullEditSave = (updatedSession) => {
+  const handleMilestoneSave = (nextTs) => {
+    const { fieldKey, index } = milestoneModal;
+    if (fieldKey == null || index == null || !historyList[index]) return;
+
     const newList = [...historyList];
-    newList[fullEditModal.index] = updatedSession;
+    const sessionToUpdate = { ...newList[index] };
+    const existingMilestones = sessionToUpdate.milestones || {};
+    const existingBodyOut = Array.isArray(sessionToUpdate.bodyOutTimes) ? sessionToUpdate.bodyOutTimes : [];
+
+    if (fieldKey === 'headOut') {
+      sessionToUpdate.deliveryStartTime = nextTs || sessionToUpdate.deliveryStartTime;
+    } else if (fieldKey === 'bodyOut') {
+      const rest = existingBodyOut.slice(1);
+      sessionToUpdate.bodyOutTimes = nextTs
+        ? [alignToHeadOut('bodyOut', nextTs, sessionToUpdate.deliveryStartTime), ...rest]
+        : rest;
+    } else {
+      sessionToUpdate.milestones = {
+        ...existingMilestones,
+        [fieldKey]: nextTs,
+      };
+    }
+
+    newList[index] = sessionToUpdate;
     setHistoryList(newList);
-    setFullEditModal({ isOpen: false });
   };
+
+  const activeMilestoneMeta = milestoneModal.fieldKey ? MILESTONE_META[milestoneModal.fieldKey] : null;
+  const activeMilestoneSession = milestoneModal.session;
+  const activeMilestoneTs = (() => {
+    if (!activeMilestoneSession || !milestoneModal.fieldKey) return null;
+    if (milestoneModal.fieldKey === 'headOut') return activeMilestoneSession.deliveryStartTime;
+    if (milestoneModal.fieldKey === 'bodyOut') return activeMilestoneSession.bodyOutTimes?.[0] || null;
+    return activeMilestoneSession.milestones?.[milestoneModal.fieldKey] || null;
+  })();
 
   return (
     <div className="w-full max-w-2xl mx-auto p-4 sm:p-6 pb-32">
@@ -437,15 +518,15 @@ export const HistoryTab = () => {
           History
         </h2>
         <div className="flex items-center gap-2 sm:gap-3">
-
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full border border-transparent">
             <CheckCircle2 size={14} className="text-emerald-500" /> Device Saved
           </div>
 
           {historyList.length > 0 && (
             <button
+              type="button"
               onClick={handleDeleteAll}
-              className="bg-rose-50 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400 p-2 sm:p-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors border border-rose-100 dark:border-rose-900/50"
+              className="bg-rose-50 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400 p-2 sm:p-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors border border-rose-100 dark:border-rose-900/50 cursor-pointer"
             >
               <Trash2 size={16} />
             </button>
@@ -453,8 +534,8 @@ export const HistoryTab = () => {
         </div>
       </div>
 
-      {modalState.isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm">
+      {modalState.isOpen && typeof document !== 'undefined' && createPortal(
+        <div className={MODAL_BACKDROP_CLASS}>
           <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 sm:p-8 max-w-sm w-full shadow-2xl relative overflow-hidden border border-slate-100 dark:border-slate-800">
             <div className="flex flex-col items-center text-center gap-3 sm:gap-4 relative z-10">
               {modalState.type === 'danger' ? (
@@ -473,31 +554,55 @@ export const HistoryTab = () => {
               <div className="flex flex-col gap-2.5 w-full">
                 {modalState.type === 'danger' ? (
                   <>
-                    <button onClick={executeModalConfirm} className="w-full py-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation">
+                    <button
+                      type="button"
+                      onClick={executeModalConfirm}
+                      className="w-full py-3.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base shadow-lg shadow-rose-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                    >
                       Yes, Delete
                     </button>
-                    <button onClick={() => setModalState({ isOpen: false })} className="w-full py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all">
+                    <button
+                      type="button"
+                      onClick={() => setModalState({ isOpen: false })}
+                      className="w-full py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all cursor-pointer"
+                    >
                       Cancel
                     </button>
                   </>
                 ) : (
-                  <button onClick={() => setModalState({ isOpen: false })} className="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-base shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation">
+                  <button
+                    type="button"
+                    onClick={() => setModalState({ isOpen: false })}
+                    className="w-full py-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-black text-base shadow-lg shadow-indigo-500/30 transition-all active:scale-95 touch-manipulation cursor-pointer"
+                  >
                     Got it
                   </button>
                 )}
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {fullEditModal.isOpen && (
-        <EditSessionModal
-          session={fullEditModal.session}
-          onClose={() => setFullEditModal({ isOpen: false })}
-          onSave={handleFullEditSave}
-        />
-      )}
+      <MilestoneEditModal
+        isOpen={Boolean(milestoneModal.isOpen && activeMilestoneMeta)}
+        milestone={activeMilestoneMeta}
+        timestamp={activeMilestoneTs}
+        referenceMaxTs={activeMilestoneSession?.bodyOutTimes?.[0] || null}
+        allowClear={activeMilestoneMeta?.allowClear ?? true}
+        timeZone={activeMilestoneSession?.recordedTimeZone}
+        validate={(ts) =>
+          getBirthOrderError(
+            milestoneModal.fieldKey,
+            ts,
+            activeMilestoneSession?.deliveryStartTime,
+            activeMilestoneSession?.bodyOutTimes?.[0]
+          )
+        }
+        onClose={() => setMilestoneModal({ isOpen: false, fieldKey: null, session: null, index: null })}
+        onSave={handleMilestoneSave}
+      />
 
       {editApgarModal.isOpen && (
         <ApgarModal
@@ -518,7 +623,7 @@ export const HistoryTab = () => {
             deleteSingleSession={deleteSingleSession}
             setModalState={setModalState}
             onEditScore={openHistoricalApgarEdit}
-            onFullEdit={openFullEdit}
+            onEditMilestone={openMilestoneEdit}
             customApgarLabels={customApgarLabels}
           />
         </div>
@@ -540,7 +645,7 @@ export const HistoryTab = () => {
               deleteSingleSession={deleteSingleSession}
               setModalState={setModalState}
               onEditScore={openHistoricalApgarEdit}
-              onFullEdit={openFullEdit}
+              onEditMilestone={openMilestoneEdit}
               customApgarLabels={customApgarLabels}
             />
           ))}

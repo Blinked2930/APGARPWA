@@ -1,7 +1,8 @@
+// src/components/TutorialScreen.jsx
 import React, { useState } from 'react';
-import { ShieldAlert, BookOpen, Clock, CheckCircle2, Play, Activity, ChevronLeft } from 'lucide-react';
+import { ShieldAlert, BookOpen, Clock, CheckCircle2, Play, Activity, ChevronLeft, FastForward } from 'lucide-react';
 
-export const TutorialScreen = ({ onComplete }) => {
+export const TutorialScreen = ({ onComplete, onSkip }) => {
     const [step, setStep] = useState(1);
     const totalSteps = 5;
 
@@ -10,16 +11,38 @@ export const TutorialScreen = ({ onComplete }) => {
         onComplete();
     };
 
+    const skipSetup = () => {
+        localStorage.setItem('tutorialCompleted', 'true');
+        localStorage.setItem('settingsTutorialCompleted', 'true');
+        localStorage.setItem('uiTourCompleted', 'true');
+        if (onSkip) {
+            onSkip();
+        } else {
+            onComplete();
+        }
+    };
+
     return (
         <div className="min-h-[100dvh] w-full bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-slate-900 dark:text-slate-100 relative overflow-hidden">
-            
+
             <div className="absolute top-0 inset-x-0 h-64 bg-indigo-500/10 blur-[100px] pointer-events-none z-0"></div>
 
             {/* Hardened fixed-height container (h-[550px]) with justify-between forces buttons to the bottom */}
             <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-[2.5rem] p-6 sm:p-8 pb-14 shadow-2xl border border-slate-100 dark:border-slate-800 relative z-10 flex flex-col justify-between h-[550px]">
-                
+
                 {/* Top Content Area */}
                 <div className="w-full">
+                    <div className="flex justify-end mb-2">
+                        <button
+                            type="button"
+                            onClick={skipSetup}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wider text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-300 bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 transition-colors cursor-pointer"
+                        >
+                            <FastForward size={13} />
+                            <span>Skip Setup</span>
+                        </button>
+                    </div>
+
                     {step === 1 && (
                         <div className="animate-in fade-in slide-in-from-right-4 duration-300">
                             <div className="w-16 h-16 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-500 rounded-2xl flex items-center justify-center mb-6">
@@ -92,26 +115,29 @@ export const TutorialScreen = ({ onComplete }) => {
                 {/* Bottom Navigation Buttons (Guaranteed to stick to the bottom) */}
                 <div className="w-full flex items-center gap-3 relative z-20">
                     {step > 1 && (
-                        <button 
-                            onClick={() => setStep(step - 1)} 
-                            className="w-14 h-14 flex items-center justify-center rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all active:scale-95 shrink-0 shadow-sm"
+                        <button
+                            type="button"
+                            onClick={() => setStep(step - 1)}
+                            className="w-14 h-14 flex items-center justify-center rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold transition-all active:scale-95 shrink-0 shadow-sm cursor-pointer"
                             aria-label="Go Back"
                         >
                             <ChevronLeft size={24} strokeWidth={2.5} className="-ml-0.5" />
                         </button>
                     )}
-                    
+
                     {step < totalSteps ? (
-                        <button 
-                            onClick={() => setStep(step + 1)} 
-                            className="flex-1 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg transition-all active:scale-95 shadow-lg shadow-indigo-500/20"
+                        <button
+                            type="button"
+                            onClick={() => setStep(step + 1)}
+                            className="flex-1 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg transition-all active:scale-95 shadow-lg shadow-indigo-500/20 cursor-pointer"
                         >
                             Next
                         </button>
                     ) : (
-                        <button 
-                            onClick={completeTutorial} 
-                            className="flex-1 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg transition-all active:scale-95 flex justify-center items-center gap-2 shadow-lg shadow-indigo-500/20"
+                        <button
+                            type="button"
+                            onClick={completeTutorial}
+                            className="flex-1 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-lg transition-all active:scale-95 flex justify-center items-center gap-2 shadow-lg shadow-indigo-500/20 cursor-pointer"
                         >
                             <CheckCircle2 size={22} /> I Agree
                         </button>
