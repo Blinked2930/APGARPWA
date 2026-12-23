@@ -24,6 +24,24 @@ export const INTERVAL_TO_CONFIG_KEY = {
   20: 'INTERVAL_5',
 };
 
+const EMPTY_MILESTONES = { rom: null, crown: null, firstCry: null, placenta: null };
+
+// Older builds kept a finished birth's milestones on screen for the next birth.
+// Drop any that exactly match the last saved birth. Runs once per device.
+const loadMilestones = () => {
+  const saved = localStorage.getItem('birthMilestones');
+  const current = saved ? JSON.parse(saved) : { ...EMPTY_MILESTONES };
+  if (localStorage.getItem('carriedMilestonesCleared') === 'true') return current;
+  try {
+    const lastSaved = JSON.parse(localStorage.getItem('localBirthHistory') || '[]')[0]?.milestones || {};
+    return Object.fromEntries(
+      Object.entries(current).map(([key, ts]) => [key, ts && ts === lastSaved[key] ? null : ts])
+    );
+  } catch {
+    return current;
+  }
+};
+
 export const AppProvider = ({ children }) => {
   const [deliveryStartTime, setDeliveryStartTime] = useState(() => {
     const saved = localStorage.getItem('deliveryStartTime');
@@ -64,15 +82,11 @@ export const AppProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  // 'THRESHOLD' or 'MANUAL'
-  const [additionalApgarMode, setAdditionalApgarMode] = useState(() => {
-    const saved = localStorage.getItem('additionalApgarMode');
-    return saved === 'MANUAL' ? 'MANUAL' : 'THRESHOLD';
-  });
-
-  // Intervals (10, 15, 20) selected to always be on when mode is 'MANUAL'
+  // Intervals (10, 15, 20) that are always on for every birth
   const [manualAlwaysOnIntervals, setManualAlwaysOnIntervals] = useState(() => {
     try {
+      // Older builds ignored these picks unless the mode was 'MANUAL'
+      if (localStorage.getItem('additionalApgarMode') === 'THRESHOLD') return [];
       const saved = localStorage.getItem('manualAlwaysOnIntervals');
       if (!saved) return [];
       const parsed = JSON.parse(saved);
@@ -84,15 +98,7 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  // Low APGAR score threshold used when mode is 'THRESHOLD' (score < threshold starts next interval)
-  const [lowApgarThreshold, setLowApgarThreshold] = useState(() => {
-    const saved = localStorage.getItem('lowApgarThreshold');
-    if (saved === null || saved === '' || saved === 'null') return 7;
-    const num = Number(saved);
-    return Number.isNaN(num) ? 7 : Math.max(0, Math.min(10, Math.floor(num)));
-  });
-
-  // Additional intervals (10, 15, 20) triggered by threshold or added in-session on the timer page
+  // Additional intervals (10, 15, 20) added in-session on the timer page
   const [runtimeAdditionalIntervals, setRuntimeAdditionalIntervals] = useState(() => {
     try {
       const saved = localStorage.getItem('runtimeAdditionalIntervals');
@@ -106,10 +112,7 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  const [milestones, setMilestones] = useState(() => {
-    const saved = localStorage.getItem('birthMilestones');
-    return saved ? JSON.parse(saved) : { rom: null, crown: null, firstCry: null, placenta: null };
-  });
+  const [milestones, setMilestones] = useState(loadMilestones);
 
   const [audioMode, setAudioMode] = useState(() => {
     return localStorage.getItem('audioMode') || 'VOICE';
@@ -156,20 +159,20 @@ export const AppProvider = ({ children }) => {
   useEffect(() => { localStorage.setItem('robotDingEnabled', JSON.stringify(robotDingEnabled)); }, [robotDingEnabled]);
   useEffect(() => { localStorage.setItem('customApgarLabels', JSON.stringify(customApgarLabels)); }, [customApgarLabels]);
   useEffect(() => {
-    localStorage.setItem('additionalApgarMode', additionalApgarMode);
-  }, [additionalApgarMode]);
+    // Clear settings left behind by the removed score threshold
+    localStorage.removeItem('additionalApgarMode');
+    localStorage.removeItem('lowApgarThreshold');
+  }, []);
   useEffect(() => {
     localStorage.setItem('manualAlwaysOnIntervals', JSON.stringify(manualAlwaysOnIntervals));
   }, [manualAlwaysOnIntervals]);
-  useEffect(() => {
-    localStorage.setItem('lowApgarThreshold', String(lowApgarThreshold));
-  }, [lowApgarThreshold]);
   useEffect(() => {
     localStorage.setItem('runtimeAdditionalIntervals', JSON.stringify(runtimeAdditionalIntervals));
   }, [runtimeAdditionalIntervals]);
 
   useEffect(() => {
     localStorage.setItem('birthMilestones', JSON.stringify(milestones));
+    localStorage.setItem('carriedMilestonesCleared', 'true');
   }, [milestones]);
 
   useEffect(() => {
@@ -225,18 +228,14 @@ export const AppProvider = ({ children }) => {
   const activeAdditionalIntervals = useMemo(() => {
     const safeRuntime = Array.isArray(runtimeAdditionalIntervals) ? runtimeAdditionalIntervals : [];
     const safeManual = Array.isArray(manualAlwaysOnIntervals) ? manualAlwaysOnIntervals : [];
-    const set = new Set(safeRuntime);
-
-    if (additionalApgarMode === 'MANUAL') {
-      safeManual.forEach((iv) => set.add(iv));
-    }
+    const set = new Set([...safeRuntime, ...safeManual]);
 
     ADDITIONAL_APGAR_INTERVALS.forEach((iv) => {
       if (apgarParamsByInterval[iv]) set.add(iv);
     });
 
     return ADDITIONAL_APGAR_INTERVALS.filter((iv) => set.has(iv));
-  }, [additionalApgarMode, manualAlwaysOnIntervals, runtimeAdditionalIntervals, apgarParamsByInterval]);
+  }, [manualAlwaysOnIntervals, runtimeAdditionalIntervals, apgarParamsByInterval]);
 
   const toggleManualAlwaysOnInterval = useCallback((interval) => {
     if (!ADDITIONAL_APGAR_INTERVALS.includes(interval)) return;
@@ -351,6 +350,8 @@ export const AppProvider = ({ children }) => {
       const existingHistory = JSON.parse(localStorage.getItem('localBirthHistory') || '[]');
       existingHistory.unshift(newSession);
       localStorage.setItem('localBirthHistory', JSON.stringify(existingHistory));
+      // This birth is saved, so the next one starts with no milestones
+      setMilestones({ ...EMPTY_MILESTONES });
     }
 
     setDeliveryStartTime(null);
@@ -408,32 +409,6 @@ export const AppProvider = ({ children }) => {
     else if (interval === 10) setApgar10MinParams(scoreData);
     else if (interval === 15) setApgar15MinParams(scoreData);
     else if (interval === 20) setApgar20MinParams(scoreData);
-
-    const isCompletedScore =
-      scoreData &&
-      !scoreData.skipped &&
-      !scoreData.inProgress &&
-      typeof scoreData.total === 'number';
-
-    if (
-      isCompletedScore &&
-      additionalApgarMode === 'THRESHOLD' &&
-      lowApgarThreshold !== null &&
-      scoreData.total < lowApgarThreshold
-    ) {
-      const nextTriggered = ADDITIONAL_APGAR_INTERVALS.find(
-        (iv) => iv > interval && !activeAdditionalIntervals.includes(iv)
-      ) || ADDITIONAL_APGAR_INTERVALS.find(
-        (iv) => !activeAdditionalIntervals.includes(iv)
-      );
-
-      if (nextTriggered) {
-        setRuntimeAdditionalIntervals((prev) => {
-          const base = Array.isArray(prev) ? prev : [];
-          return ADDITIONAL_APGAR_INTERVALS.filter((iv) => base.includes(iv) || iv === nextTriggered);
-        });
-      }
-    }
   };
 
   const openApgarModal = (interval) => {
@@ -465,13 +440,9 @@ export const AppProvider = ({ children }) => {
       apgar15MinParams,
       apgar20MinParams,
       apgarParamsByInterval,
-      additionalApgarMode,
-      setAdditionalApgarMode,
       manualAlwaysOnIntervals,
       toggleManualAlwaysOnInterval,
       setAllManualAlwaysOnIntervals,
-      lowApgarThreshold,
-      setLowApgarThreshold,
       activeAdditionalIntervals,
       addAdditionalApgarInterval,
       addNextAdditionalApgarInterval,

@@ -92,9 +92,8 @@ export const ApgarOrchestrator = () => {
   }, [bodyOutTimes, safeParamsByInterval, safeExtendedIntervals, APGAR_CONFIG, finalizeUnrecordedInterval]);
 
   const handleAutoClose = () => {
-    if (currentModal) {
-      finalizeUnrecordedInterval(currentModal);
-    }
+    // The modal has already saved a score, partial score or skip before closing
+    if (currentModal) promptedIntervals.current.add(currentModal);
     setCurrentModal(null);
   };
 
